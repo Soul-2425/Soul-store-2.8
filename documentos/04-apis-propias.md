@@ -1,0 +1,26 @@
+# 04 — APIs Propias (Route Handlers & RPCs)
+
+## Route Handlers Implementados (`src/app/api/*`)
+
+| Método | Ruta | Auth | Propósito |
+| :--- | :--- | :--- | :--- |
+| `GET/POST` | `/api/cron/sync-p2p-rates` | `Bearer CRON_SECRET` | Actualiza tasas VES/MXN desde Binance P2P (top 10) si `modo_automatico = true`. |
+| `GET/POST` | `/api/cron/cleanup-stories` | `Bearer CRON_SECRET` | Elimina `admin_stories` expiradas (24h) y limpia archivos en `social-stories`. |
+| `POST` | `/api/orders/create` | Rate-limited / Sesión | Valida comprobante obligatorio, stock, precio autoritativo, cupón `soul-`, billetera interna y crea `Soul-000000`. |
+| `GET/PATCH` | `/api/orders/[orderNumber]` | Dueño o Staff `pedidos` | Consulta detalle con Signed URL de comprobante + payload descifrado; actualiza estado, auto-entrega y notificaciones. |
+| `GET/PATCH` | `/api/p2p` | Pública (GET) / Staff `p2p` (PATCH) | Consulta tasas y controla el suiche manual `modo_automatico` + tasas VES/MXN. |
+| `POST` | `/api/binance-pay/verify` | Sesión + Rate-limit | Valida Transaction ID (sandbox/live bloqueado hasta autorización), ejecuta `redeem_binance_tx` y dispara entrega/billetera. |
+| `POST` | `/api/binance-pay/ocr` | Sesión | Extrae Transaction ID, monto, divisa y fecha desde captura con `tesseract.js`. |
+| `POST` | `/api/coupons/validate` | Rate-limited | Valida códigos `soul-` vía HMAC-SHA256 + `COUPON_SECRET_PEPPER`. |
+| `POST` | `/api/auth/apply-referral` | Rate-limited | Vincula un código de referido `soul-` al registrarse (`linked_coupon_id`, rol, grado y beneficios). |
+| `POST` | `/api/admin/coupons` | Staff `cupones` | Crea cupones cifrados guardando solo `code_hash` y `code_hint`. |
+| `GET/POST` | `/api/admin/stock` | Staff `stock` | Consulta inventario y carga ítems cifrados con AES-256-GCM en `stock_items`. |
+| `POST` | `/api/admin/providers/sync` | Staff `apis` | Sincroniza catálogo de proveedores (modo sandbox hasta autorización final). |
+| `POST` | `/api/sandbox/run` | Staff `laboratorio` | Ejecuta pruebas `API_ONLY`, `PAYMENT_VERIFIER_ONLY` y `SYNC_PAYMENT_TO_API`. |
+
+## RPCs Atómicas en PostgreSQL
+- `next_order_number()` — Correlativo atómico `Soul-000000`.
+- `dispatch_stock_item(uuid, text)` — Despacho concurrente con `FOR UPDATE SKIP LOCKED`.
+- `redeem_binance_tx(...)` — Idempotencia anti-reuso + acreditación atómica de `wallet_balances` + ledger `wallet_transactions`.
+- `debit_wallet_for_order(uuid, numeric, text)` — Débito atómico con ledger.
+- `check_rate_limit(text, int, int)` — Rate limiting en PostgreSQL sin Redis.

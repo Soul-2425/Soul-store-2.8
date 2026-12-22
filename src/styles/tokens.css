@@ -1,0 +1,42 @@
+:root {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* Soul Store v2.8 — Paleta Oficial */
+  /* Fondo: Negro carbón grunge */
+  --surface-base: #0a0a0c;
+  --surface-elevated: #141418;
+  --surface-subtle: #1d1d24;
+  --bg-carbon-texture: url("/images/bg-carbon-grunge.avif");
+
+  /* Secundario: Blanco y Negro */
+  --ink-primary: #fafafa;
+  --ink-muted: #a6a6b2;
+  --ink-inverse: #09090b;
+
+  /* Principal: Rojo (70%) y Amarillo (20%) */
+  --accent-primary: #e11d2e;
+  --accent-primary-hover: #be1424;
+  --accent-yellow: #facc15;
+  --accent-yellow-ink: #09090b;
+
+  /* Complementario: Rosado urbano */
+  --accent-pink: #ff3b8d;
+
+  /* Bordes y controles */
+  --border-hairline: #2e2e38;
+  --border-strong: #fafafa;
+  --radius-control: 2px;
+  --ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Variables dinámicas sobreescribibles desde site_settings (SSR) */
+  --background: var(--surface-base);
+  --foreground: var(--ink-primary);
+  --primary: var(--accent-primary);
+  --primary-foreground: var(--ink-primary);
+  --secondary: var(--surface-elevated);
+  --secondary-foreground: var(--ink-primary);
+  --muted-foreground: var(--ink-muted);
+  --border: var(--border-hairline);
+}

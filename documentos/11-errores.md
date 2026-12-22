@@ -1,0 +1,6 @@
+# 11 — Bitácora de Errores y Soluciones
+
+| ID Error | Fecha/Hora | Cambio Vinculado | Síntoma | Causa Raíz | Solución Aplicada | Estado |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `ERR-21122026-1455` | 21/12/2026 14:55 | `CHG-21122026-1455` | Error `blocking-prerender-dynamic` en `next build` al prerenderizar rutas como `/admin/apis` y `/billetera`. | Next.js 16.5.3 traía `cacheComponents: true` activado por defecto, lo cual bloquea llamadas a `cookies()` (Supabase Auth SSR) en el `layout.tsx` raíz fuera de `<Suspense>`. | Se configuró `cacheComponents: false` en `next.config.ts` y se añadió `remotePatterns` para Supabase Storage. | Resuelto |
+| `ERR-21122026-1552` | 21/12/2026 15:52 | `CHG-21122026-1552` | El menú de perfil mostraba `CUSTOMER · GRADE_4` y el correo como nombre aunque la cuenta tenía `SUPER_ADMIN` en `user_profiles`, sin mostrar `Panel Admin`. | Las tablas creadas en `public` no tenían privilegios `GRANT` a nivel de tabla para `authenticated`/`anon` (error PostgreSQL `42501: permission denied for table user_profiles`), haciendo que la consulta devolviera `null` y cayera en el fallback. | Se aplicó migración `20261221000006_grant_table_privileges.sql` otorgando `GRANT` a `anon`, `authenticated` y `service_role` con protección RLS activa. | Resuelto |
