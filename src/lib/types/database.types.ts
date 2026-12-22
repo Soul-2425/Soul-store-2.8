@@ -97,6 +97,86 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"casino_misiones": {
+                  Row: {
+                    "activa": boolean,"codigo": string,"created_at": string,"descripcion": string,"id": string,"recompensa_sb": number,"requiere_captura": boolean,"titulo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activa"?: boolean,"codigo": string,"created_at"?: string,"descripcion": string,"id"?: string,"recompensa_sb": number,"requiere_captura"?: boolean,"titulo": string
+                  }
+                  Update: {
+                    "activa"?: boolean,"codigo"?: string,"created_at"?: string,"descripcion"?: string,"id"?: string,"recompensa_sb"?: number,"requiere_captura"?: boolean,"titulo"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"casino_misiones_envios": {
+                  Row: {
+                    "created_at": string,"estado": string,"evidencia_media_key": string | null,"evidencia_texto": string | null,"id": string,"mision_id": string,"revisado_por": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"estado"?: string,"evidencia_media_key"?: string | null,"evidencia_texto"?: string | null,"id"?: string,"mision_id": string,"revisado_por"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"estado"?: string,"evidencia_media_key"?: string | null,"evidencia_texto"?: string | null,"id"?: string,"mision_id"?: string,"revisado_por"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "casino_misiones_envios_mision_id_fkey"
+      columns: ["mision_id"]
+isOneToOne: false
+      referencedRelation: "casino_misiones"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "casino_misiones_envios_revisado_por_fkey"
+      columns: ["revisado_por"]
+isOneToOne: false
+      referencedRelation: "user_profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "casino_misiones_envios_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user_profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"casino_premios": {
+                  Row: {
+                    "activo": boolean,"color_hex": string,"created_at": string,"icono": string | null,"id": number,"juego": string,"nombre": string,"peso": number,"rifa_tipo_ref": string | null,"sort_order": number,"tipo": string,"valor_sb": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activo"?: boolean,"color_hex"?: string,"created_at"?: string,"icono"?: string | null,"id"?: number,"juego"?: string,"nombre": string,"peso": number,"rifa_tipo_ref"?: string | null,"sort_order"?: number,"tipo": string,"valor_sb"?: number
+                  }
+                  Update: {
+                    "activo"?: boolean,"color_hex"?: string,"created_at"?: string,"icono"?: string | null,"id"?: number,"juego"?: string,"nombre"?: string,"peso"?: number,"rifa_tipo_ref"?: string | null,"sort_order"?: number,"tipo"?: string,"valor_sb"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"casino_sesiones_doble": {
+                  Row: {
+                    "created_at": string,"estado": string,"expires_at": string,"id": string,"intento_actual": number,"max_intentos": number,"monto_en_juego_sb": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"estado"?: string,"expires_at"?: string,"id"?: string,"intento_actual"?: number,"max_intentos"?: number,"monto_en_juego_sb": number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"estado"?: string,"expires_at"?: string,"id"?: string,"intento_actual"?: number,"max_intentos"?: number,"monto_en_juego_sb"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "casino_sesiones_doble_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user_profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"catalog_nodes": {
                   Row: {
                     "after_content": string | null,"available_regions": (string)[] | null,"created_at": string,"external_provider_sku": string | null,"id": string,"image": string | null,"is_active": boolean,"is_auto_fulfillment": boolean,"is_direct_to_info": boolean,"is_tested_in_sandbox": boolean,"level_type": string,"name": string,"og_image": string | null,"parent_id": string | null,"price": number | null,"provider_id": string | null,"required_fields": Json | null,"reseller_price": number | null,"seo_description": string | null,"seo_keywords": string | null,"seo_title": string | null,"service_instructions": string | null,"slug": string,"sort_order": number,"tier_prices_usd": Json | null,"updated_at": string,"uses_stock_storage": boolean
@@ -122,6 +202,20 @@ isOneToOne: false
       referencedRelation: "api_providers"
       referencedColumns: ["id"]
     }
+                  ]
+                },"config_economia": {
+                  Row: {
+                    "categoria": string,"clave": string,"descripcion": string | null,"updated_at": string,"valor_entero": number | null,"valor_texto": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "categoria"?: string,"clave": string,"descripcion"?: string | null,"updated_at"?: string,"valor_entero"?: number | null,"valor_texto"?: string | null
+                  }
+                  Update: {
+                    "categoria"?: string,"clave"?: string,"descripcion"?: string | null,"updated_at"?: string,"valor_entero"?: number | null,"valor_texto"?: string | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"coupon_codes": {
                   Row: {
@@ -353,6 +447,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"rifa_boletos": {
+                  Row: {
+                    "costo_pagado_sb": number,"created_at": string,"id": string,"numero_boleto": number,"origen": string,"rifa_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "costo_pagado_sb"?: number,"created_at"?: string,"id"?: string,"numero_boleto": number,"origen"?: string,"rifa_id": string,"user_id": string
+                  }
+                  Update: {
+                    "costo_pagado_sb"?: number,"created_at"?: string,"id"?: string,"numero_boleto"?: number,"origen"?: string,"rifa_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rifa_boletos_rifa_id_fkey"
+      columns: ["rifa_id"]
+isOneToOne: false
+      referencedRelation: "rifas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rifa_boletos_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user_profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"rifas": {
+                  Row: {
+                    "boleto_ganador": number | null,"costo_boleto_sb": number,"created_at": string,"estado": string,"fecha_cierre": string,"ganador_nombre_publico": string | null,"ganador_user_id": string | null,"id": string,"limite_por_usuario": number | null,"maximo_boletos": number | null,"minimo_boletos": number,"premio_descripcion": string,"tipo": string,"titulo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "boleto_ganador"?: number | null,"costo_boleto_sb": number,"created_at"?: string,"estado"?: string,"fecha_cierre": string,"ganador_nombre_publico"?: string | null,"ganador_user_id"?: string | null,"id"?: string,"limite_por_usuario"?: number | null,"maximo_boletos"?: number | null,"minimo_boletos"?: number,"premio_descripcion": string,"tipo": string,"titulo": string
+                  }
+                  Update: {
+                    "boleto_ganador"?: number | null,"costo_boleto_sb"?: number,"created_at"?: string,"estado"?: string,"fecha_cierre"?: string,"ganador_nombre_publico"?: string | null,"ganador_user_id"?: string | null,"id"?: string,"limite_por_usuario"?: number | null,"maximo_boletos"?: number | null,"minimo_boletos"?: number,"premio_descripcion"?: string,"tipo"?: string,"titulo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rifas_ganador_user_id_fkey"
+      columns: ["ganador_user_id"]
+isOneToOne: false
+      referencedRelation: "user_profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"sandbox_test_runs": {
                   Row: {
                     "catalog_node_id": string | null,"created_at": string,"executed_by_user_id": string | null,"id": string,"latency_ms": number | null,"overall_status": string | null,"payment_verifier_code": string | null,"provider_id": string | null,"response_log": Json | null,"step1_status": string | null,"step2_status": string | null,"test_input_payload": Json | null,"test_type": string
@@ -406,6 +546,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"soul_bits_movimientos": {
+                  Row: {
+                    "created_at": string,"descripcion": string | null,"id": string,"metadata": Json | null,"monto_sb": number,"saldo_despues": number,"saldo_tipo": string,"tipo": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"descripcion"?: string | null,"id"?: string,"metadata"?: Json | null,"monto_sb": number,"saldo_despues"?: number,"saldo_tipo"?: string,"tipo": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"descripcion"?: string | null,"id"?: string,"metadata"?: Json | null,"monto_sb"?: number,"saldo_despues"?: number,"saldo_tipo"?: string,"tipo"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "soul_bits_movimientos_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user_profiles"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"stock_items": {
                   Row: {
@@ -497,14 +657,14 @@ isOneToOne: false
                   ]
                 },"user_profiles": {
                   Row: {
-                    "age": number | null,"assigned_by_admin_id": string | null,"base_role": string,"country_code": string | null,"created_at": string,"display_name": string,"fixed_price_enabled": boolean,"linked_coupon_id": string | null,"nickname": string | null,"tier_grade": string,"updated_at": string,"user_id": string,"whatsapp": string | null
+                    "age": number | null,"assigned_by_admin_id": string | null,"base_role": string,"country_code": string | null,"created_at": string,"display_name": string,"fixed_price_enabled": boolean,"linked_coupon_id": string | null,"nickname": string | null,"racha_dia": number,"racha_doble_o_nada": number,"soul_bits": number,"soul_bits_bono": number,"tier_grade": string,"ultimo_checkin": string | null,"updated_at": string,"user_id": string,"whatsapp": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "age"?: number | null,"assigned_by_admin_id"?: string | null,"base_role"?: string,"country_code"?: string | null,"created_at"?: string,"display_name": string,"fixed_price_enabled"?: boolean,"linked_coupon_id"?: string | null,"nickname"?: string | null,"tier_grade"?: string,"updated_at"?: string,"user_id": string,"whatsapp"?: string | null
+                    "age"?: number | null,"assigned_by_admin_id"?: string | null,"base_role"?: string,"country_code"?: string | null,"created_at"?: string,"display_name": string,"fixed_price_enabled"?: boolean,"linked_coupon_id"?: string | null,"nickname"?: string | null,"racha_dia"?: number,"racha_doble_o_nada"?: number,"soul_bits"?: number,"soul_bits_bono"?: number,"tier_grade"?: string,"ultimo_checkin"?: string | null,"updated_at"?: string,"user_id": string,"whatsapp"?: string | null
                   }
                   Update: {
-                    "age"?: number | null,"assigned_by_admin_id"?: string | null,"base_role"?: string,"country_code"?: string | null,"created_at"?: string,"display_name"?: string,"fixed_price_enabled"?: boolean,"linked_coupon_id"?: string | null,"nickname"?: string | null,"tier_grade"?: string,"updated_at"?: string,"user_id"?: string,"whatsapp"?: string | null
+                    "age"?: number | null,"assigned_by_admin_id"?: string | null,"base_role"?: string,"country_code"?: string | null,"created_at"?: string,"display_name"?: string,"fixed_price_enabled"?: boolean,"linked_coupon_id"?: string | null,"nickname"?: string | null,"racha_dia"?: number,"racha_doble_o_nada"?: number,"soul_bits"?: number,"soul_bits_bono"?: number,"tier_grade"?: string,"ultimo_checkin"?: string | null,"updated_at"?: string,"user_id"?: string,"whatsapp"?: string | null
                   }
                   Relationships: [
                     {
@@ -528,6 +688,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"virtual_currency_recharges": {
+                  Row: {
+                    "amount_usd": number,"created_at": string,"exchange_rate_applied": number,"id": string,"paid_currency_code": string,"paid_local_amount": number,"payment_method": string,"payment_receipt_key": string,"payment_reference": string | null,"reviewed_by": string | null,"status": string,"target_currency": string,"user_id": string,"user_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_usd": number,"created_at"?: string,"exchange_rate_applied"?: number,"id"?: string,"paid_currency_code": string,"paid_local_amount": number,"payment_method": string,"payment_receipt_key": string,"payment_reference"?: string | null,"reviewed_by"?: string | null,"status"?: string,"target_currency": string,"user_id": string,"user_name": string
+                  }
+                  Update: {
+                    "amount_usd"?: number,"created_at"?: string,"exchange_rate_applied"?: number,"id"?: string,"paid_currency_code"?: string,"paid_local_amount"?: number,"payment_method"?: string,"payment_receipt_key"?: string,"payment_reference"?: string | null,"reviewed_by"?: string | null,"status"?: string,"target_currency"?: string,"user_id"?: string,"user_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "virtual_currency_recharges_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "user_profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "virtual_currency_recharges_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "user_profiles"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"wallet_balances": {
                   Row: {
@@ -563,8 +749,31 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "check_rate_limit":
+            "abrir_caja_misteriosa":
+{ Args: { "p_nivel": string }; Returns: Json
+                           },
+"admin_ajustar_moneda_virtual":
+{ Args: { "p_moneda": string,"p_monto_decimal": number,"p_motivo": string,"p_subtipo": string,"p_target_user_id": string }; Returns: Json
+                           },
+"aprobar_recarga_moneda_virtual":
+{ Args: { "p_recharge_id": string }; Returns: Json
+                           },
+"assert_casino_available":
+{ Args: { "p_uid": string }; Returns: undefined
+                           },
+"check_rate_limit":
 { Args: { "p_key": string,"p_max_hits": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"comprar_boleto_rifa":
+{ Args: { "p_numero_boleto": number,"p_rifa_id": string }; Returns: Json
+                           },
+"convertir_coins_a_bits":
+{ Args: { "p_amount_usd": number }; Returns: Json
+                           },
+"debit_user_sb_locked":
+{ Args: { "p_cost": number,"p_desc": string,"p_meta"?: Json,"p_tipo": string,"p_uid": string }; Returns: {
+              "new_bono": number,"new_sb": number
+            }[]
                            },
 "debit_wallet_for_order":
 { Args: { "p_amount_usd": number,"p_order_number": string,"p_user_id": string }; Returns: {
@@ -579,6 +788,12 @@ isOneToOne: false
 "get_user_role":
 { Args: { "p_uid"?: string }; Returns: string
                            },
+"girar_ruleta":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"grant_free_raffle_ticket":
+{ Args: { "p_origen": string,"p_rifa_tipo": string,"p_uid": string }; Returns: number
+                           },
 "has_moderator_permission":
 { Args: { "p_module": string,"p_uid"?: string }; Returns: boolean
                            },
@@ -588,13 +803,36 @@ isOneToOne: false
 "is_super_admin":
 { Args: { "p_uid"?: string }; Returns: boolean
                            },
+"jugar_doble_o_nada":
+{ Args: { "p_eleccion": string,"p_sesion_id": string }; Returns: Json
+                           },
+"jugar_raspadito":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"mask_public_name":
+{ Args: { "p_name": string }; Returns: string
+                           },
 "next_order_number":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"pick_weighted_prize":
+{ Args: { "p_juego": string }; Returns: {
+              "prize_id": number,"prize_index": number
+            }[]
+                           },
+"reclamar_checkin_diario":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "redeem_binance_tx":
 { Args: { "p_amount_detected": number,"p_client_ip": unknown,"p_currency": string,"p_flow_type": string,"p_order_number": string,"p_raw_metadata"?: Json,"p_source_type": string,"p_tx_id": string,"p_user_id": string }; Returns: {
               "new_balance_usd": number,"redeemed": boolean
             }[]
+                           },
+"reembolsar_rifa":
+{ Args: { "p_rifa_id": string }; Returns: Json
+                           },
+"sortear_rifa":
+{ Args: { "p_rifa_id": string }; Returns: Json
                            }
           }
           Enums: {

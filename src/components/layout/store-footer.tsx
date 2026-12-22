@@ -9,18 +9,18 @@ export function StoreFooter({
   socialLinks: OfficialLinkRow[];
 }) {
   return (
-    <footer className="mt-auto border-t border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <footer className="mt-16 px-4 pb-8 sm:px-6">
+      <div className="soul-panel mx-auto flex max-w-7xl flex-col gap-5 px-6 py-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <p className="font-[var(--font-display)] text-lg font-bold text-[var(--ink-primary)]">
+          <p className="font-[var(--font-display)] text-lg font-bold text-[#FFF6E5]">
             {brandName}
           </p>
-          <p className="text-xs text-[var(--ink-muted)]">
+          <p className="text-xs text-[#A0A5B5]">
             Checkout directo 1-a-1 · Entregas verificadas en tiempo real · Multidivisa P2P
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {socialLinks.length > 0 &&
             socialLinks.map((link) => (
               <a
@@ -28,14 +28,14 @@ export function StoreFooter({
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-pink)] hover:text-[var(--accent-pink)]"
+                className="rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-[#E2E4E9] hover:border-[#FFB72B]/60 hover:text-[#FFD24D]"
               >
                 {link.name}
               </a>
             ))}
           <Link
             href="/soporte"
-            className="rounded-[var(--radius-control)] border border-[var(--accent-yellow)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-yellow)] hover:bg-[var(--accent-yellow)] hover:text-[var(--accent-yellow-ink)]"
+            className="rounded-full border border-[#FFB72B]/45 bg-[#FFB72B]/10 px-4 py-1.5 text-xs font-semibold text-[#FFD24D] hover:bg-[#FFB72B]/20"
           >
             Soporte Directo
           </Link>

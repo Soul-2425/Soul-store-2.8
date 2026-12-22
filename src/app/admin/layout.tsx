@@ -3,6 +3,7 @@ import {
   Bell,
   Boxes,
   Coins,
+  Dices,
   FlaskConical,
   Headphones,
   Layers,
@@ -15,6 +16,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Ticket,
+  Wallet,
 } from "lucide-react";
 
 const ADMIN_LINKS = [
@@ -22,6 +24,8 @@ const ADMIN_LINKS = [
   { href: "/admin/pedidos/nuevos", label: "Gestión de Pedidos", icon: ShoppingBag },
   { href: "/admin/catalogo", label: "Catálogo", icon: Layers },
   { href: "/admin/stock", label: "Stock Digital", icon: Boxes },
+  { href: "/admin/casino", label: "Casino", icon: Dices },
+  { href: "/admin/monedas-virtuales", label: "Monedas Virtual", icon: Wallet },
   { href: "/admin/apis", label: "Centro de APIs", icon: Plug },
   { href: "/admin/monedas-pagos", label: "Monedas y Pagos", icon: Coins },
   { href: "/admin/p2p", label: "Sistema P2P (Suiche)", icon: RefreshCw },

@@ -71,13 +71,28 @@ export default async function CatalogNodePage({
   }
 
   let walletBalanceUsd = 0;
+  let userDisplayName = "";
   if (user) {
-    const { data: w } = await supabase
-      .from("wallet_balances")
-      .select("balance_usd")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const [{ data: w }, { data: prof }] = await Promise.all([
+      supabase
+        .from("wallet_balances")
+        .select("balance_usd")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("user_profiles")
+        .select("display_name")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    ]);
     walletBalanceUsd = Number(w?.balance_usd ?? 0);
+    userDisplayName =
+      prof?.display_name ||
+      (typeof user.user_metadata?.display_name === "string"
+        ? user.user_metadata.display_name
+        : "") ||
+      user.email?.split("@")[0] ||
+      "Cliente";
   }
 
   const showDirectCheckout =
@@ -141,6 +156,7 @@ export default async function CatalogNodePage({
           currencies={currencies ?? []}
           stockCount={stockCount}
           userEmail={user?.email ?? ""}
+          userDisplayName={userDisplayName}
           userId={user?.id ?? null}
           walletBalanceUsd={walletBalanceUsd}
         />

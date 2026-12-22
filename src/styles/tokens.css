@@ -1,34 +1,52 @@
 :root {
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Playfair Display", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
-  /* Soul Store v2.8 — Paleta Oficial */
-  /* Fondo: Negro carbón grunge */
+  /* Soul Store v2.8 — Sistema Visual "Soul Energy" */
   --surface-base: #0a0a0c;
-  --surface-elevated: #141418;
-  --surface-subtle: #1d1d24;
+  --surface-deep: #0e0e12;
+  --surface-elevated: rgba(20, 20, 24, 0.72);
+  --surface-subtle: rgba(28, 28, 35, 0.78);
   --bg-carbon-texture: url("/images/bg-carbon-grunge.avif");
 
-  /* Secundario: Blanco y Negro */
-  --ink-primary: #fafafa;
-  --ink-muted: #a6a6b2;
-  --ink-inverse: #09090b;
+  /* Texto */
+  --ink-primary: #ffffff;
+  --ink-cream: #fff6e5;
+  --ink-bone: #e2e4e9;
+  --ink-muted: #a0a5b5;
+  --ink-inverse: #0a0a0c;
 
-  /* Principal: Rojo (70%) y Amarillo (20%) */
-  --accent-primary: #e11d2e;
-  --accent-primary-hover: #be1424;
-  --accent-yellow: #facc15;
-  --accent-yellow-ink: #09090b;
+  /* Colores de Marca */
+  --accent-primary: #ff2d55;
+  --accent-primary-hover: #e61c38;
+  --accent-spark: #ff5e7e;
+  --accent-yellow: #ffb72b;
+  --accent-gold-light: #ffd24d;
+  --accent-yellow-ink: #0a0a0c;
+  --accent-pink: #ff2d55;
 
-  /* Complementario: Rosado urbano */
-  --accent-pink: #ff3b8d;
+  /* Gradientes Soul Energy */
+  --gradient-soul: linear-gradient(135deg, #ff2d55 0%, #ffa800 100%);
+  --gradient-soul-h: linear-gradient(90deg, #ff2d55 0%, #ffa800 100%);
 
-  /* Bordes y controles */
-  --border-hairline: #2e2e38;
-  --border-strong: #fafafa;
-  --radius-control: 2px;
+  /* Bordes y Radios Fluidos */
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --border-gold: rgba(255, 183, 43, 0.35);
+  --border-strong: rgba(255, 183, 43, 0.55);
+  --radius-control: 9999px;
+  --radius-card: 28px;
+  --radius-panel: 20px;
   --ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Variables Casino Soul */
+  --bg-casino: #0b0908;
+  --bg-casino-card: rgba(18, 15, 14, 0.88);
+  --accent-red: #ff2a3c;
+  --accent-red-deep: #991b1b;
+  --accent-gold: #facc15;
+  --accent-gold-mid: #fbbf24;
+  --accent-gold-deep: #d97706;
 
   /* Variables dinámicas sobreescribibles desde site_settings (SSR) */
   --background: var(--surface-base);

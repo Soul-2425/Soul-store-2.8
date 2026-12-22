@@ -24,3 +24,6 @@
 - `redeem_binance_tx(...)` — Idempotencia anti-reuso + acreditación atómica de `wallet_balances` + ledger `wallet_transactions`.
 - `debit_wallet_for_order(uuid, numeric, text)` — Débito atómico con ledger.
 - `check_rate_limit(text, int, int)` — Rate limiting en PostgreSQL sin Redis.
+- `girar_ruleta()`, `jugar_raspadito()`, `abrir_caja_misteriosa(text)`, `jugar_doble_o_nada(uuid, text)` — RPCs atómicas de Casino Soul con `FOR UPDATE` y validación del suiche `casino_publico`.
+- `comprar_boleto_rifa(uuid, int)`, `reclamar_checkin_diario()`, `convertir_coins_a_bits(numeric)` — Rifas, racha diaria 1–7 y conversión unidireccional Soul Coins → Soul Bits (`1.00 = $1.00 USD`).
+- `sortear_rifa(uuid)`, `reembolsar_rifa(uuid)`, `admin_ajustar_moneda_virtual(uuid, text, text, numeric, text)` — Operaciones administrativas auditadas.

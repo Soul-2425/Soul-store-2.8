@@ -15,6 +15,7 @@
 | `class-variance-authority` | `^0.7.1` | Producción | Variantes tipadas para componentes UI. |
 | `tesseract.js` | `^7.0.0` | Producción | Motor OCR para lectura de comprobantes de pago. |
 | `sonner` | `^2.0.8` | Producción | Notificaciones toast accesibles. |
+| `canvas-confetti` | `latest` | Producción | Efecto visual de confeti al ganar premios en Casino Soul. |
 | `tailwindcss` / `@tailwindcss/turbopack` | `4.3.3` | Desarrollo | Motor de estilos CSS conectado a `tokens.css`. |
 | `typescript` | `^5` | Desarrollo | Tipado estático estricto. |
 | `supabase` | `^3.7.0` | Desarrollo | CLI local para migraciones, link y generación de tipos TS. |

@@ -1,10 +1,10 @@
 # 02 — Contexto Actual y Arquitectura
 
-## Estado Vigente (21/12/2026)
-- **Fase actual:** Fase 2 (Frontend completo y conexiones Frontend ↔ Backend) finalizada y verificada — **esperando autorización explícita del usuario en chat para la Fase Final (APIs de recargas y verificación real de Binance Pay)**.
-- **Paleta oficial Soul Store (`src/styles/tokens.css`):** Fondo negro carbón (`#0f0f12` / `#18181d`), principal rojo 70% (`#e11d2e`) y amarillo 20% (`#facc15`), secundario blanco (`#fafafa`) y negro (`#09090b`), complementario rosado urbano (`#ff3b8d`).
-- **Base de datos en Supabase Cloud (`kyannwxshqlrvuegkejr`):** 4 migraciones aplicadas, RLS estricta, 8 funciones/triggers atómicos, 5 buckets de Storage y Realtime habilitado.
-- **Frontend + Backend Next.js:** Tienda pública (`/`), catálogo polimórfico (`/c/[slug]`) con checkout directo 1-a-1, seguimiento Realtime (`/orden/[orderNumber]`), auth (`/login`, `/registro`), billetera (`/billetera`), comunidad (`/comunidad`), notificaciones (`/notificaciones`), soporte (`/soporte`) y 15 paneles administrativos aislados (`/admin/*`).
+## Estado Vigente (22/12/2026)
+- **Fase actual:** Fase 2 (Frontend completo, Casino Soul VIP, Monedas Virtuales y conexiones Frontend ↔ Backend) finalizada y verificada — **esperando autorización explícita del usuario en chat para la Fase Final (APIs de recargas y verificación real de Binance Pay)**.
+- **Paleta oficial Soul Energy & Casino Soul (`src/styles/tokens.css`):** Fondo carbón volcánico (`#0A0A0C`–`#0E0E12`) y superficies casino (`#0B0908`–`#141110`) con ambient glows `#FF2A4B`/`#E11D48` y `#FFB72B`/`#FACC15`, Rojo Soul (`#FF2D55`), Oro Alma (`#FFB72B`–`#FFD24D`), gradiente Soul Energy (`#FF2D55 → #FFA800`), glassmorphism, tarjetas redondeadas y botones/navbar cápsula `rounded-full`.
+- **Base de datos en Supabase Cloud (`kyannwxshqlrvuegkejr`):** 11 migraciones aplicadas, RLS estricta, funciones/RPCs atómicos (pedidos, stock, billetera, casino Soul Bits `1.00 SB = $1.00 USD`, recargas virtuales), 5 buckets de Storage y Realtime habilitado.
+- **Frontend + Backend Next.js:** Tienda pública (`/`) con Vórtice 3D atómico y neblina descendente de entrada, **Casino Soul** (`/casino`) rediseñado con Ruleta VIP de 24 luces, tarjetas ilustradas y panel de saldo luminoso, catálogo polimórfico (`/c/[slug]`) con checkout directo 1-a-1, seguimiento Realtime (`/orden/[orderNumber]`), auth (`/login`, `/registro`), billetera (`/billetera`), comunidad (`/comunidad`), notificaciones (`/notificaciones`), soporte (`/soporte`) y paneles administrativos aislados (`/admin/*`, incluyendo `/admin/casino` y `/admin/monedas-virtuales`).
 
 ## Decisiones de Arquitectura y Restricciones
 1. **Aprobación por fase:** Cada fase requiere aprobación explícita del usuario en el chat antes de pasar a la siguiente (Entorno → Backend → Frontend y conexiones → APIs externas).

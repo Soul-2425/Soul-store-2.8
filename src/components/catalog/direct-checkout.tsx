@@ -51,6 +51,7 @@ export function DirectCheckout({
   currencies,
   stockCount,
   userEmail,
+  userDisplayName,
   userId,
   walletBalanceUsd,
 }: {
@@ -59,6 +60,7 @@ export function DirectCheckout({
   currencies: CurrencyRow[];
   stockCount: number | null;
   userEmail: string;
+  userDisplayName?: string;
   userId: string | null;
   walletBalanceUsd: number;
 }) {
@@ -82,7 +84,6 @@ export function DirectCheckout({
     [paymentMethods, activeCurrencyRow]
   );
 
-  const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState(userEmail);
   const [region, setRegion] = useState(node.available_regions?.[0] ?? "");
   const [serviceCreds, setServiceCreds] = useState<Record<string, string>>({});
@@ -162,12 +163,17 @@ export function DirectCheckout({
         receiptKey = path;
       }
 
+      const resolvedName =
+        userDisplayName?.trim() ||
+        customerEmail.split("@")[0]?.trim() ||
+        "Cliente";
+
       const res = await fetch("/api/orders/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           catalogNodeId: node.id,
-          customerName,
+          customerName: resolvedName,
           customerEmail,
           currencyCode: selected.code,
           countryCode: selected.country_code,
@@ -206,22 +212,10 @@ export function DirectCheckout({
           1. Datos del Servicio
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm">
+        {!userId && (
+          <label className="block space-y-1.5 text-sm">
             <span className="block font-mono text-xs uppercase text-[var(--ink-muted)]">
-              Tu Nombre *
-            </span>
-            <input
-              required
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Carlos La Rosa"
-              className="w-full rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:border-[var(--accent-yellow)] focus:outline-none"
-            />
-          </label>
-          <label className="space-y-1.5 text-sm">
-            <span className="block font-mono text-xs uppercase text-[var(--ink-muted)]">
-              Correo Electrónico *
+              Correo Electrónico (para recibir tu orden) *
             </span>
             <input
               required
@@ -232,7 +226,7 @@ export function DirectCheckout({
               className="w-full rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:border-[var(--accent-yellow)] focus:outline-none"
             />
           </label>
-        </div>
+        )}
 
         {node.available_regions && node.available_regions.length > 0 && (
           <label className="block space-y-1.5 text-sm">
@@ -293,7 +287,7 @@ export function DirectCheckout({
                 />
                 <Wallet className="h-4 w-4 text-[var(--accent-yellow)]" />
                 <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  Pagar al instante con mi Billetera (${walletBalanceUsd.toFixed(2)} USD)
+                  Pagar al instante con mi Billetera ({formatFromUsd(walletBalanceUsd)})
                 </span>
               </div>
               <span className="font-mono text-xs text-[var(--accent-yellow)]">SIN COMPROBANTE</span>

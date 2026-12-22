@@ -10,14 +10,17 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-display: var(--font-fraunces), var(--font-display);
+  --font-display: var(--font-playfair), var(--font-display);
   --font-sans: var(--font-jakarta), var(--font-sans);
   --font-mono: var(--font-jetbrains), var(--font-mono);
 }
 
 body {
-  background-color: var(--background);
-  background-image: linear-gradient(rgba(10, 10, 12, 0.72), rgba(10, 10, 12, 0.84)),
+  background-color: var(--surface-base);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(255, 42, 75, 0.13) 0%, transparent 42%),
+    radial-gradient(circle at 82% 22%, rgba(255, 183, 43, 0.12) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(10, 10, 12, 0.92) 0%, rgba(14, 14, 18, 0.96) 100%),
     var(--bg-carbon-texture);
   background-size: cover;
   background-position: center;
@@ -32,4 +35,185 @@ h1, h2, h3 {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Tarjeta Glassmorphism con borde ultrafino gradiente Rojo -> Oro */
+@layer components {
+  .soul-card {
+    position: relative;
+    border-radius: var(--radius-card);
+    background: rgba(20, 20, 26, 0.62);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 183, 43, 0.16);
+  }
+
+  .soul-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(255, 45, 85, 0.55), rgba(255, 183, 43, 0.25), rgba(255, 183, 43, 0.55));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .soul-panel {
+    border-radius: var(--radius-panel);
+    background: rgba(18, 18, 24, 0.68);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinSlowReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes pulseAura {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 34s linear infinite;
+}
+
+.animate-spin-slow-reverse {
+  animation: spinSlowReverse 26s linear infinite;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 5.5s ease-in-out infinite;
+}
+
+.animate-pulse-aura {
+  animation: pulseAura 4.5s ease-in-out infinite;
+}
+
+@keyframes mistDescend {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -45%, 0) scale(1.08);
+  }
+  28% {
+    opacity: 0.72;
+    transform: translate3d(0, -6%, 0) scale(1.02);
+  }
+  70% {
+    opacity: 0.42;
+    transform: translate3d(0, 12%, 0) scale(1);
+  }
+  100% {
+    opacity: 0.22;
+    transform: translate3d(0, 18%, 0) scale(1);
+  }
+}
+
+@keyframes mistDriftLeft {
+  0%, 100% {
+    transform: translate3d(-4%, 0%, 0) scale(1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: translate3d(4%, 5%, 0) scale(1.07);
+    opacity: 0.36;
+  }
+}
+
+@keyframes mistDriftRight {
+  0%, 100% {
+    transform: translate3d(4%, 2%, 0) scale(1.04);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(0.98);
+    opacity: 0.34;
+  }
+}
+
+.animate-mist-descend {
+  animation: mistDescend 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-mist-drift-left {
+  animation: mistDriftLeft 16s ease-in-out infinite;
+}
+
+.animate-mist-drift-right {
+  animation: mistDriftRight 19s ease-in-out infinite;
+}
+
+@keyframes casinoSpark {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.25);
+    opacity: 0.95;
+  }
+}
+
+@keyframes marqueeGlow {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.animate-casino-spark {
+  animation: casinoSpark 3.4s ease-in-out infinite;
+}
+
+.animate-marquee-glow {
+  animation: marqueeGlow 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-mist-descend,
+  .animate-mist-drift-left,
+  .animate-mist-drift-right,
+  .animate-casino-spark,
+  .animate-marquee-glow {
+    animation: none;
+  }
 }

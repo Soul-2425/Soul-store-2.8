@@ -1,9 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, Layers, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, Dices, Layers, ShieldCheck, Zap } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStoreBootstrapData } from "@/lib/data/store-bootstrap";
 import { ActionButton } from "@/components/ui/action-button";
 import { PriceTag } from "@/components/catalog/price-tag";
+import { SoulVortex } from "@/components/home/soul-vortex";
+import { SoulMistOverlay } from "@/components/home/soul-mist-overlay";
+import { CategoryIcon, CategoryWaveArt } from "@/components/home/category-wave-art";
+
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [bootstrap, supabase] = await Promise.all([
@@ -19,149 +24,171 @@ export default async function HomePage() {
     .order("sort_order", { ascending: true });
 
   const settings = bootstrap.settings;
+  const activeCount = (rootNodes ?? []).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-12 px-4 py-10 sm:px-6">
-      {/* Hero Editorial — Paleta Negro Carbón + Rojo 70% + Amarillo 20% + Rosado Urbano */}
-      <section className="relative overflow-hidden border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 sm:p-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-0 h-2 w-full bg-[var(--accent-primary)]"
-        />
-        <div className="space-y-5">
-          <h1 className="font-[var(--font-display)] text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.03] tracking-tight text-[var(--ink-primary)]">
+    <main className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-14 px-4 py-8 sm:px-6 sm:py-12">
+      <SoulMistOverlay />
+      {/* Sección Hero Energética (60% Izquierda / 40% Vórtice del Alma) */}
+      <section className="grid items-center gap-10 lg:grid-cols-[1.2fr_0.9fr]">
+        <div className="space-y-6">
+          <h1 className="font-[var(--font-display)] text-[clamp(2.4rem,5vw,3.75rem)] font-bold leading-[1.08] tracking-tight text-[#FFF6E5] drop-shadow-[0_0_28px_rgba(255,183,43,0.18)]">
             {settings?.hero_title || "Recargas y Servicios Digitales al Instante"}
           </h1>
 
-          <p className="max-w-2xl text-[clamp(1rem,1.4vw,1.15rem)] leading-relaxed text-[var(--ink-muted)]">
+          <p className="max-w-xl text-[clamp(0.95rem,1.35vw,1.08rem)] leading-relaxed text-[#A0A5B5]">
             {settings?.hero_subtitle ||
-              "Compra directa con comprobante verificado, tasas P2P actualizadas, stock digital automático y soporte tipo WhatsApp."}
+              "Checkout directo 1-a-1, tasas P2P actualizadas y entregas verificadas en tiempo real."}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          {/* Fila de Botones Cápsula */}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <a href={settings?.hero_button_link || "#catalogo"}>
-              <ActionButton variant="tactile">
+              <ActionButton variant="tactile" className="px-6 py-3">
                 <span>{settings?.hero_button_text || "Explorar Catálogo"}</span>
                 <ArrowRight className="h-4 w-4" />
               </ActionButton>
             </a>
             <Link href="/comunidad">
-              <ActionButton variant="highlight">Ver Entregas en Vivo</ActionButton>
+              <ActionButton variant="highlight" className="py-3">
+                Ver Entregas en Vivo
+              </ActionButton>
             </Link>
+            {bootstrap.casinoPublico && (
+              <Link href="/casino">
+                <ActionButton variant="urban" className="py-3">
+                  <Dices className="h-4 w-4" />
+                  <span>Casino Soul</span>
+                </ActionButton>
+              </Link>
+            )}
             <Link href="/soporte">
-              <ActionButton variant="hairline">Soporte Directo</ActionButton>
+              <ActionButton variant="hairline" className="py-3">
+                Soporte Directo
+              </ActionButton>
             </Link>
           </div>
         </div>
+
+        {/* Columna Derecha: Vórtice del Alma + 4 Nodos Orbitando */}
+        <SoulVortex />
       </section>
 
-      {/* Catálogo Raíz */}
-      <section id="catalogo" className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
-          <h2 className="font-[var(--font-display)] text-[clamp(1.6rem,3vw,2.4rem)] font-bold text-[var(--ink-primary)]">
+      {/* Sección Categorías y Servicios */}
+      <section id="catalogo" className="space-y-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-[var(--font-display)] text-[clamp(1.65rem,3vw,2.2rem)] font-bold text-white">
             Categorías y Servicios
           </h2>
-          <span className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
-            {(rootNodes ?? []).length} categorías activas
+          <span className="rounded-full border border-[#FFB72B]/40 bg-[rgba(255,183,43,0.08)] px-3.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#FFB72B]">
+            {activeCount} {activeCount === 1 ? "categoría activa" : "categorías activas"}
           </span>
         </div>
 
         {rootNodes && rootNodes.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {rootNodes.map((node) => (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {rootNodes.map((node, index) => (
               <Link
                 key={node.id}
                 href={`/c/${node.slug}`}
-                className="group flex flex-col justify-between border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 hover:border-[var(--accent-primary)]"
+                className="soul-card group relative flex min-h-[210px] flex-col justify-between overflow-hidden p-7 transition-transform duration-200 ease-[var(--ease-press)] hover:-translate-y-1 hover:shadow-[0_14px_45px_rgba(255,45,85,0.2)]"
               >
-                <div className="space-y-3">
-                  {node.image && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={node.image}
-                      alt={node.name}
-                      className="h-40 w-full border border-[var(--border-hairline)] object-cover"
-                    />
-                  )}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent-yellow)]">
-                      {node.is_direct_to_info ? "COMPRA DIRECTA" : node.level_type}
+                {/* Arte fluido de ondas / imagen de fondo */}
+                <CategoryWaveArt name={node.name} index={index} />
+                {node.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={node.image}
+                    alt={node.name}
+                    className="pointer-events-none absolute right-5 top-5 h-20 w-20 rounded-2xl border border-[#FFB72B]/30 object-cover opacity-90 shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
+                  />
+                )}
+
+                <div className="relative z-10 flex items-start justify-between gap-2">
+                  <CategoryIcon name={node.name} index={index} />
+                  {node.uses_stock_storage && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FF2D55]/50 bg-[#FF2D55]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#FFD24D]">
+                      <Zap className="h-3 w-3" /> Stock Auto
                     </span>
-                    {node.uses_stock_storage && (
-                      <span className="inline-flex items-center gap-1 bg-[var(--accent-pink)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--ink-primary)]">
-                        <Zap className="h-3 w-3" /> Stock Auto
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="font-[var(--font-display)] text-xl font-bold text-[var(--ink-primary)] group-hover:text-[var(--accent-yellow)]">
-                    {node.name}
-                  </h3>
-                  {node.seo_description && (
-                    <p className="line-clamp-2 text-sm text-[var(--ink-muted)]">
-                      {node.seo_description}
-                    </p>
                   )}
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3">
-                  {typeof node.price === "number" ? (
-                    <PriceTag
-                      priceUsd={node.price}
-                      className="text-base text-[var(--accent-yellow)]"
-                    />
-                  ) : (
-                    <span className="font-mono text-xs text-[var(--ink-muted)]">
-                      Ver opciones
-                    </span>
-                  )}
-                  <ArrowRight className="h-4 w-4 text-[var(--accent-primary)] transition-transform duration-150 group-hover:translate-x-1" />
+                <div className="relative z-10 mt-8 space-y-2">
+                  <h3 className="font-[var(--font-display)] text-2xl font-bold text-white group-hover:text-[#FFD24D]">
+                    {node.name}
+                  </h3>
+                  <div className="flex items-center justify-between pt-1">
+                    {typeof node.price === "number" ? (
+                      <PriceTag
+                        priceUsd={node.price}
+                        className="text-sm text-[#FFD24D]"
+                      />
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-sm text-[#A0A5B5] group-hover:text-white">
+                        <span>Ver opciones</span>
+                        <ArrowRight className="h-4 w-4 text-[#FFB72B] transition-transform duration-150 group-hover:translate-x-1" />
+                      </span>
+                    )}
+                  </div>
                 </div>
               </Link>
             ))}
           </div>
         ) : (
-          <div className="border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-10 text-center">
-            <Layers className="mx-auto mb-3 h-8 w-8 text-[var(--accent-yellow)]" />
-            <p className="font-[var(--font-display)] text-lg font-bold text-[var(--ink-primary)]">
+          <div className="soul-card p-10 text-center">
+            <Layers className="mx-auto mb-3 h-8 w-8 text-[#FFB72B]" />
+            <p className="font-[var(--font-display)] text-lg font-bold text-white">
               Catálogo en preparación
             </p>
-            <p className="mt-1 text-sm text-[var(--ink-muted)]">
+            <p className="mt-1 text-sm text-[#A0A5B5]">
               Pronto publicaremos nuestras categorías y servicios digitales disponibles.
             </p>
           </div>
         )}
       </section>
 
-      {/* Pilares de Confianza */}
+      {/* Beneficios Inferiores (Quick Badges redondeados 20px) */}
       <section className="grid gap-4 sm:grid-cols-3">
         {[
           {
             icon: Zap,
             title: "Despacho Atómico",
             desc: "Bodega digital cifrada con reserva concurrente y entrega inmediata al verificar pago.",
+            iconColor: "text-[#FF2D55]",
+            ring: "border-[#FF2D55]/35 bg-[#FF2D55]/10",
           },
           {
             icon: ShieldCheck,
             title: "Comprobante Obligatorio",
-            desc: "Validación antifraude SHA-256 y verificación automática Binance Pay (lista para Fase Final).",
+            desc: "Validación antifraude SHA-256 y verificación automática Binance Pay lista para producción.",
+            iconColor: "text-[#FFD24D]",
+            ring: "border-[#FFB72B]/35 bg-[#FFB72B]/10",
           },
           {
             icon: Layers,
             title: "Precios por Rango",
             desc: "Tarifas automáticas para Clientes y Revendedores según grado (GRADE_4 a SPECIAL).",
+            iconColor: "text-[#FFA800]",
+            ring: "border-[#FFA800]/35 bg-[#FFA800]/10",
           },
         ].map((item) => {
           const Icon = item.icon;
           return (
             <div
               key={item.title}
-              className="border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5"
+              className="soul-panel flex items-start gap-4 p-5 hover:border-[#FFB72B]/35"
             >
-              <Icon className="mb-3 h-5 w-5 text-[var(--accent-primary)]" />
-              <h3 className="font-[var(--font-display)] text-lg font-bold text-[var(--ink-primary)]">
-                {item.title}
-              </h3>
-              <p className="mt-1 text-sm text-[var(--ink-muted)]">{item.desc}</p>
+              <span
+                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${item.ring}`}
+              >
+                <Icon className={`h-5 w-5 ${item.iconColor}`} />
+              </span>
+              <div>
+                <h3 className="font-[var(--font-display)] text-lg font-bold text-white">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#A0A5B5]">{item.desc}</p>
+              </div>
             </div>
           );
         })}

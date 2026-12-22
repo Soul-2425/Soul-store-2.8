@@ -12,10 +12,12 @@ export function PriceTag({
   const { formatFromUsd, selected } = useCurrency();
   if (typeof priceUsd !== "number") return null;
 
+  const isBs = selected.code.toUpperCase() === "VES" || selected.code.toUpperCase() === "BS";
+
   return (
     <span className={`font-mono font-bold tabular-nums ${className}`}>
       {formatFromUsd(priceUsd)}
-      {selected.code !== "USDT" && (
+      {selected.code !== "USDT" && !isBs && (
         <span className="ml-1.5 text-xs font-normal text-[var(--ink-muted)]">
           (${priceUsd.toFixed(2)} USD)
         </span>
