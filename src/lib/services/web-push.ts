@@ -10,7 +10,10 @@ function ensureVapidConfigured(): boolean {
   const privateKey = (process.env.VAPID_PRIVATE_KEY || "").trim();
   const subject = (process.env.VAPID_SUBJECT || "mailto:soporte@soulstore.app").trim();
 
-  if (!publicKey || !privateKey) return false;
+  if (!publicKey || !privateKey) {
+    console.warn("[web-push] Faltan claves VAPID en el servidor.");
+    return false;
+  }
   webpush.setVapidDetails(subject, publicKey, privateKey);
   vapidConfigured = true;
   return true;
@@ -23,6 +26,13 @@ export interface WebPushPayload {
   tag?: string;
 }
 
+interface PushSubRow {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
 export async function sendWebPushToUser(
   userId: string,
   payload: WebPushPayload,
@@ -31,16 +41,50 @@ export async function sendWebPushToUser(
     return { sent: 0, failed: 0 };
   }
 
-  const db = hasAdminServiceRole()
-    ? createAdminSupabaseClient()
-    : await createServerSupabaseClient();
+  let subs: PushSubRow[] = [];
 
-  const { data: subs } = await db
-    .from("push_subscriptions")
-    .select("id, endpoint, p256dh, auth")
-    .eq("user_id", userId);
+  // 1. Intentar primero con admin client (service_role)
+  if (hasAdminServiceRole()) {
+    try {
+      const admin = createAdminSupabaseClient();
+      const { data, error } = await admin
+        .from("push_subscriptions")
+        .select("id, endpoint, p256dh, auth")
+        .eq("user_id", userId);
+      if (!error && data && data.length > 0) {
+        subs = data;
+      } else if (error) {
+        console.error("[web-push] admin select error:", error.message);
+      }
+    } catch (err) {
+      console.error("[web-push] admin client error:", err);
+    }
+  }
 
-  if (!subs || subs.length === 0) {
+  // 2. Respaldo con sesión autenticada + RPC SECURITY DEFINER (garantiza llegar al móvil del admin
+  // incluso si la orden o mensaje de soporte lo envía un cliente o service_role falla)
+  if (subs.length === 0) {
+    const supabase = await createServerSupabaseClient();
+    const { data: rpcSubs, error: rpcErr } = await supabase.rpc(
+      "get_push_subscriptions_for_target" as never,
+      { p_user_id: userId } as never,
+    );
+    const rpcList = rpcSubs as unknown as PushSubRow[] | null;
+    if (!rpcErr && Array.isArray(rpcList) && rpcList.length > 0) {
+      subs = rpcList;
+    } else {
+      const { data: directSubs } = await supabase
+        .from("push_subscriptions")
+        .select("id, endpoint, p256dh, auth")
+        .eq("user_id", userId);
+      if (directSubs && directSubs.length > 0) {
+        subs = directSubs;
+      }
+    }
+  }
+
+  if (subs.length === 0) {
+    console.warn(`[web-push] Sin suscripciones para userId=${userId}`);
     return { sent: 0, failed: 0 };
   }
 
@@ -76,6 +120,10 @@ export async function sendWebPushToUser(
           typeof err === "object" && err !== null && "statusCode" in err
             ? Number((err as { statusCode?: number }).statusCode)
             : 0;
+        console.error(
+          `[web-push] Fallo envio sub=${sub.id} status=${statusCode}`,
+          err instanceof Error ? err.message : err,
+        );
         if (statusCode === 404 || statusCode === 410) {
           expiredIds.push(sub.id);
         }
@@ -84,7 +132,10 @@ export async function sendWebPushToUser(
   );
 
   if (expiredIds.length > 0) {
-    await db.from("push_subscriptions").delete().in("id", expiredIds);
+    const cleanupDb = hasAdminServiceRole()
+      ? createAdminSupabaseClient()
+      : await createServerSupabaseClient();
+    await cleanupDb.from("push_subscriptions").delete().in("id", expiredIds);
   }
 
   return { sent, failed };

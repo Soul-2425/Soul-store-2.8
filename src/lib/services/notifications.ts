@@ -34,6 +34,36 @@ export function interpolateTemplate(
     .replaceAll("{cliente}", String(variables.cliente ?? ""));
 }
 
+export async function getStaffUserIdsReliable(): Promise<string[]> {
+  if (hasAdminServiceRole()) {
+    try {
+      const admin = createAdminSupabaseClient();
+      const { data, error } = await admin
+        .from("user_profiles")
+        .select("user_id")
+        .in("base_role", ["SUPER_ADMIN", "MODERATOR"]);
+      if (!error && data && data.length > 0) {
+        return data.map((r) => r.user_id);
+      }
+    } catch {
+      // Fallback to RPC
+    }
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data: rpcRows } = await supabase.rpc("get_staff_user_ids" as never);
+  const rpcList = rpcRows as unknown as Array<{ user_id: string }> | null;
+  if (Array.isArray(rpcList) && rpcList.length > 0) {
+    return rpcList.map((r) => r.user_id);
+  }
+
+  const { data: directRows } = await supabase
+    .from("user_profiles")
+    .select("user_id")
+    .in("base_role", ["SUPER_ADMIN", "MODERATOR"]);
+  return (directRows ?? []).map((r) => r.user_id);
+}
+
 export async function dispatchNotification(params: {
   recipientId: string;
   channel: "ORDERS" | "SOCIAL" | "SYSTEM";
@@ -95,27 +125,21 @@ export async function dispatchNotification(params: {
     body,
     url: params.pushUrl || defaultUrl,
     tag: params.orderNumber ? `order-${params.orderNumber}` : `soul-${params.eventKey}`,
-  }).catch(() => {});
+  }).catch((err) => {
+    console.error("[notifications] sendWebPushToUser error:", err);
+  });
 }
 
 export async function notifyStaffNewOrder(
   order: Database["public"]["Tables"]["orders"]["Row"],
 ): Promise<void> {
-  const db = hasAdminServiceRole()
-    ? createAdminSupabaseClient()
-    : await createServerSupabaseClient();
-
-  const { data: staffProfiles } = await db
-    .from("user_profiles")
-    .select("user_id")
-    .in("base_role", ["SUPER_ADMIN", "MODERATOR"]);
-
-  if (!staffProfiles || staffProfiles.length === 0) return;
+  const staffIds = await getStaffUserIdsReliable();
+  if (staffIds.length === 0) return;
 
   await Promise.all(
-    staffProfiles.map((staff) =>
+    staffIds.map((staffId) =>
       dispatchNotification({
-        recipientId: staff.user_id,
+        recipientId: staffId,
         channel: "ORDERS",
         eventKey: "ADMIN_NEW_ORDER",
         orderNumber: order.order_number,

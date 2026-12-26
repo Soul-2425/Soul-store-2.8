@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
-import { dispatchNotification } from "@/lib/services/notifications";
+import { dispatchNotification, getStaffUserIdsReliable } from "@/lib/services/notifications";
 import { sendWebPushToUser } from "@/lib/services/web-push";
 
 type EventPayload =
@@ -16,14 +16,8 @@ type EventPayload =
   | { type: "SUPPORT_ADMIN_REPLY"; ticketId: string; messagePreview: string }
   | { type: "SUPPORT_USER_MESSAGE"; ticketId: string; messagePreview: string; tagLabel?: string };
 
-async function getStaffUserIds(
-  db: ReturnType<typeof createAdminSupabaseClient> | Awaited<ReturnType<typeof createServerSupabaseClient>>,
-): Promise<string[]> {
-  const { data } = await db
-    .from("user_profiles")
-    .select("user_id")
-    .in("base_role", ["SUPER_ADMIN", "MODERATOR"]);
-  return (data ?? []).map((r) => r.user_id);
+async function getStaffUserIds(): Promise<string[]> {
+  return getStaffUserIdsReliable();
 }
 
 export async function POST(request: Request) {
@@ -45,7 +39,7 @@ export async function POST(request: Request) {
 
   try {
     if (body.type === "SOCIAL_LIKE") {
-      const staffIds = await getStaffUserIds(db);
+      const staffIds = await getStaffUserIds();
       await Promise.all(
         staffIds.map((staffId) =>
           dispatchNotification({
@@ -65,7 +59,7 @@ export async function POST(request: Request) {
     }
 
     if (body.type === "SOCIAL_COMMENT") {
-      const staffIds = await getStaffUserIds(db);
+      const staffIds = await getStaffUserIds();
       await Promise.all(
         staffIds.map((staffId) =>
           dispatchNotification({
@@ -118,7 +112,7 @@ export async function POST(request: Request) {
     }
 
     if (body.type === "SUPPORT_USER_MESSAGE") {
-      const staffIds = await getStaffUserIds(db);
+      const staffIds = await getStaffUserIds();
       const title = `Nuevo mensaje de Soporte${body.tagLabel ? ` · ${body.tagLabel}` : ""}`;
       const text = body.messagePreview.slice(0, 140);
 
