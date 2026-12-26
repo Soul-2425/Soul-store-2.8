@@ -22,6 +22,7 @@
 | `POST` | `/api/webhooks/hexz` | Firma `X-Hexz-Signature` (`HEXZ_WEBHOOK_SECRET`) | Recibe eventos de estado de órdenes de Hexz (`order.completed`, `order.failed`, etc.) y actualiza `orders`. |
 | `POST/DELETE` | `/api/push/subscribe` | Sesión autenticada | Registra o elimina la suscripción Web Push (`push_subscriptions`) del dispositivo (teléfono/PC). |
 | `POST` | `/api/push/test` | Sesión autenticada | Envía una notificación Push de prueba a la bandeja del teléfono/PC del usuario autenticado. |
+| `POST` | `/api/notifications/event` | Sesión autenticada | Dispara notificaciones en app + Web Push para eventos sociales (`SOCIAL_LIKE`, `SOCIAL_COMMENT` → admins) y mensajes de soporte (`SUPPORT_ADMIN_REPLY` → cliente, `SUPPORT_USER_MESSAGE` → admins). |
 | `POST` | `/api/sandbox/run` | Staff `laboratorio` | Ejecuta pruebas `API_ONLY`, `PAYMENT_VERIFIER_ONLY` y `SYNC_PAYMENT_TO_API`. |
 
 ## RPCs Atómicas en PostgreSQL

@@ -61,6 +61,7 @@ export function CommunityClient({
       toast.error("Inicia sesión para dar Me Gusta.");
       return;
     }
+    const post = posts.find((p) => p.id === postId);
     const supabase = createClient();
     const { error } = await supabase.from("post_likes").insert({
       post_id: postId,
@@ -74,6 +75,17 @@ export function CommunityClient({
         .delete()
         .eq("post_id", postId)
         .eq("user_id", user.id);
+    } else {
+      fetch("/api/notifications/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "SOCIAL_LIKE",
+          postId,
+          actorName: user.displayName,
+          productName: post?.product_name,
+        }),
+      }).catch(() => {});
     }
   };
 
@@ -84,6 +96,7 @@ export function CommunityClient({
     }
     const content = (drafts[postId] ?? "").trim();
     if (!content) return;
+    const post = posts.find((p) => p.id === postId);
     const supabase = createClient();
     const { error } = await supabase.from("post_comments").insert({
       post_id: postId,
@@ -96,6 +109,17 @@ export function CommunityClient({
       return;
     }
     setDrafts((prev) => ({ ...prev, [postId]: "" }));
+    fetch("/api/notifications/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "SOCIAL_COMMENT",
+        postId,
+        actorName: user.displayName,
+        comment: content,
+        productName: post?.product_name,
+      }),
+    }).catch(() => {});
   };
 
   return (

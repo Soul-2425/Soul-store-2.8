@@ -65,17 +65,27 @@ export default function AdminSoportePage() {
     e.preventDefault();
     if (!activeId || !reply.trim()) return;
     const supabase = createClient();
+    const bodyText = reply.trim();
     const { error } = await supabase.from("support_messages").insert({
       ticket_id: activeId,
       sender_role: "ADMIN",
       sender_name: "Soporte Soul Store",
-      body: reply.trim(),
+      body: bodyText,
     });
     if (error) {
       toast.error(error.message);
       return;
     }
     setReply("");
+    fetch("/api/notifications/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "SUPPORT_ADMIN_REPLY",
+        ticketId: activeId,
+        messagePreview: bodyText,
+      }),
+    }).catch(() => {});
   };
 
   const setTicketStatus = async (status: "OPEN" | "IN_PROGRESS" | "RESOLVED") => {

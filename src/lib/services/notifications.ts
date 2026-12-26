@@ -58,11 +58,19 @@ export async function dispatchNotification(params: {
     ? interpolateTemplate(tpl.title, params.variables)
     : params.eventKey === "ADMIN_NEW_ORDER"
       ? `Nuevo pedido ${params.orderNumber ?? ""}`
-      : `Actualización de orden ${params.orderNumber ?? ""}`;
+      : params.eventKey === "SOCIAL_NEW_LIKE"
+        ? "Nuevo Me Gusta en Comunidad"
+        : params.eventKey === "SOCIAL_NEW_COMMENT"
+          ? "Nuevo comentario en Comunidad"
+          : `Actualización de orden ${params.orderNumber ?? ""}`;
 
   const body = tpl
     ? interpolateTemplate(tpl.message_template, params.variables)
-    : `${params.variables.cliente ?? "Cliente"} · ${params.variables.juego ?? "Servicio"} · ${params.variables.precio ?? ""}`;
+    : params.eventKey === "SOCIAL_NEW_LIKE"
+      ? `${params.variables.cliente ?? "Alguien"} le dio Me Gusta a ${params.variables.juego ?? "una publicación"}.`
+      : params.eventKey === "SOCIAL_NEW_COMMENT"
+        ? `${params.variables.cliente ?? "Alguien"} comentó en ${params.variables.juego ?? "una publicación"}.`
+        : `${params.variables.cliente ?? "Cliente"} · ${params.variables.juego ?? "Servicio"} · ${params.variables.precio ?? ""}`;
 
   await db.from("notification_messages").insert({
     recipient_id: params.recipientId,

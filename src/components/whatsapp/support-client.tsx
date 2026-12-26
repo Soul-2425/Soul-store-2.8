@@ -93,12 +93,24 @@ export function SupportClient({
       return;
     }
 
+    const msgText = firstMessage.trim();
     await supabase.from("support_messages").insert({
       ticket_id: ticket.id,
       sender_role: "USER",
       sender_name: user.displayName,
-      body: firstMessage.trim(),
+      body: msgText,
     });
+
+    fetch("/api/notifications/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "SUPPORT_USER_MESSAGE",
+        ticketId: ticket.id,
+        messagePreview: msgText,
+        tagLabel: tag?.label ?? newTagCode,
+      }),
+    }).catch(() => {});
 
     setTickets((prev) => [ticket, ...prev]);
     setActiveTicketId(ticket.id);
@@ -110,18 +122,28 @@ export function SupportClient({
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTicketId || !replyText.trim()) return;
+    const msgText = replyText.trim();
     const supabase = createClient();
     const { error } = await supabase.from("support_messages").insert({
       ticket_id: activeTicketId,
       sender_role: "USER",
       sender_name: user.displayName,
-      body: replyText.trim(),
+      body: msgText,
     });
     if (error) {
       toast.error(error.message);
       return;
     }
     setReplyText("");
+    fetch("/api/notifications/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "SUPPORT_USER_MESSAGE",
+        ticketId: activeTicketId,
+        messagePreview: msgText,
+      }),
+    }).catch(() => {});
   };
 
   return (
