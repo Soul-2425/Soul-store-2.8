@@ -5,6 +5,7 @@ import { getStoreBootstrapData } from "@/lib/data/store-bootstrap";
 import { CurrencyProvider } from "@/lib/context/currency-context";
 import { StoreHeader } from "@/components/layout/store-header";
 import { StoreFooter } from "@/components/layout/store-footer";
+import { PushPermissionPrompt } from "@/components/whatsapp/push-permission-prompt";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +77,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           />
           <div className="flex-1 flex flex-col">{children}</div>
           <StoreFooter brandName={brandName} socialLinks={bootstrap.socialLinks} />
+          <PushPermissionPrompt isLoggedIn={Boolean(bootstrap.user)} />
           <Toaster theme="dark" position="bottom-right" richColors />
         </CurrencyProvider>
       </body>
