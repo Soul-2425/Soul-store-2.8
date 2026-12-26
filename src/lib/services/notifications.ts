@@ -1,4 +1,6 @@
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { sendWebPushToUser } from "@/lib/services/web-push";
 import type { Database } from "@/lib/types/database.types";
 
 type EventKey =
@@ -39,23 +41,30 @@ export async function dispatchNotification(params: {
   variables: NotificationVariables;
   orderNumber?: string;
   relatedPostId?: string;
+  pushUrl?: string;
 }): Promise<void> {
-  if (!hasAdminServiceRole()) return;
+  const db = hasAdminServiceRole()
+    ? createAdminSupabaseClient()
+    : await createServerSupabaseClient();
 
-  const admin = createAdminSupabaseClient();
-  const { data: tpl } = await admin
+  const { data: tpl } = await db
     .from("notification_templates")
     .select("*")
     .eq("event_key", params.eventKey)
     .eq("is_active", true)
     .maybeSingle();
 
-  if (!tpl) return;
+  const title = tpl
+    ? interpolateTemplate(tpl.title, params.variables)
+    : params.eventKey === "ADMIN_NEW_ORDER"
+      ? `Nuevo pedido ${params.orderNumber ?? ""}`
+      : `Actualización de orden ${params.orderNumber ?? ""}`;
 
-  const title = interpolateTemplate(tpl.title, params.variables);
-  const body = interpolateTemplate(tpl.message_template, params.variables);
+  const body = tpl
+    ? interpolateTemplate(tpl.message_template, params.variables)
+    : `${params.variables.cliente ?? "Cliente"} · ${params.variables.juego ?? "Servicio"} · ${params.variables.precio ?? ""}`;
 
-  await admin.from("notification_messages").insert({
+  await db.from("notification_messages").insert({
     recipient_id: params.recipientId,
     channel: params.channel,
     event_key: params.eventKey,
@@ -64,15 +73,68 @@ export async function dispatchNotification(params: {
     order_number: params.orderNumber ?? null,
     related_post_id: params.relatedPostId ?? null,
   });
+
+  // Enviar notificación Push real a la bandeja del teléfono / PC
+  const defaultUrl =
+    params.eventKey === "ADMIN_NEW_ORDER"
+      ? "/admin/pedidos/nuevos"
+      : params.orderNumber
+        ? `/orden/${params.orderNumber}`
+        : "/notificaciones";
+
+  await sendWebPushToUser(params.recipientId, {
+    title,
+    body,
+    url: params.pushUrl || defaultUrl,
+    tag: params.orderNumber ? `order-${params.orderNumber}` : `soul-${params.eventKey}`,
+  }).catch(() => {});
 }
 
-export async function createDeliverySocialPost(order: Database["public"]["Tables"]["orders"]["Row"], productImage?: string | null): Promise<void> {
-  if (!hasAdminServiceRole()) return;
-  const admin = createAdminSupabaseClient();
+export async function notifyStaffNewOrder(
+  order: Database["public"]["Tables"]["orders"]["Row"],
+): Promise<void> {
+  const db = hasAdminServiceRole()
+    ? createAdminSupabaseClient()
+    : await createServerSupabaseClient();
+
+  const { data: staffProfiles } = await db
+    .from("user_profiles")
+    .select("user_id")
+    .in("base_role", ["SUPER_ADMIN", "MODERATOR"]);
+
+  if (!staffProfiles || staffProfiles.length === 0) return;
+
+  await Promise.all(
+    staffProfiles.map((staff) =>
+      dispatchNotification({
+        recipientId: staff.user_id,
+        channel: "ORDERS",
+        eventKey: "ADMIN_NEW_ORDER",
+        orderNumber: order.order_number,
+        pushUrl: "/admin/pedidos/nuevos",
+        variables: {
+          cliente: order.customer_name,
+          orden: order.order_number,
+          juego: order.product_name,
+          precio: `${order.price} ${order.currency_code}`,
+          pais: order.country_code,
+        },
+      }),
+    ),
+  );
+}
+
+export async function createDeliverySocialPost(
+  order: Database["public"]["Tables"]["orders"]["Row"],
+  productImage?: string | null,
+): Promise<void> {
+  const db = hasAdminServiceRole()
+    ? createAdminSupabaseClient()
+    : await createServerSupabaseClient();
 
   const sanitizedName = order.customer_name.trim().split(" ")[0] || "Cliente";
 
-  await admin.from("social_posts").upsert(
+  await db.from("social_posts").upsert(
     {
       order_number: order.order_number,
       customer_display_name: sanitizedName,

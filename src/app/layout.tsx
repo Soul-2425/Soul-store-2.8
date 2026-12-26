@@ -39,6 +39,12 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       settings?.hero_subtitle ||
       "Checkout directo 1-a-1, tasas P2P actualizadas y entregas verificadas en tiempo real.",
+    manifest: "/manifest.json",
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black-translucent",
+      title: brand,
+    },
   };
 }
 

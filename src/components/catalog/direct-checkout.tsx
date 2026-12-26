@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Tag, Upload, Wallet } from "lucide-react";
+import { Check, CheckCircle2, Copy, Tag, Upload, UserCheck, Wallet, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useCurrency } from "@/lib/context/currency-context";
 import { createClient } from "@/lib/supabase/client";
@@ -98,6 +98,87 @@ export function DirectCheckout({
   const [couponDiscount, setCouponDiscount] = useState<number>(0);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Validación de ID de jugador contra Hexz Recargas API
+  const supportsPlayerValidation = Boolean(node.provider_id && node.external_provider_sku);
+  const [validatingPlayer, setValidatingPlayer] = useState(false);
+  const [playerCheck, setPlayerCheck] = useState<{
+    status: string;
+    valid?: boolean;
+    player_name?: string;
+    region?: string;
+    error?: string;
+  } | null>(null);
+
+  const findPlayerIdValue = () => {
+    for (const [k, v] of Object.entries(serviceCreds)) {
+      const lower = k.toLowerCase();
+      if (
+        v?.trim() &&
+        (lower === "id" ||
+          lower === "uid" ||
+          lower.includes("player") ||
+          lower.includes("jugador") ||
+          lower.includes("cuenta"))
+      ) {
+        return v.trim();
+      }
+    }
+    const firstVal = Object.values(serviceCreds).find((v) => v?.trim());
+    return firstVal?.trim() || "";
+  };
+
+  const findZoneValue = () => {
+    for (const [k, v] of Object.entries(serviceCreds)) {
+      const lower = k.toLowerCase();
+      if (v?.trim() && (lower.includes("zone") || lower.includes("zona") || lower.includes("server"))) {
+        return v.trim();
+      }
+    }
+    return undefined;
+  };
+
+  const handleValidatePlayerId = async () => {
+    const pid = findPlayerIdValue();
+    if (!pid) {
+      toast.error("Escribe primero tu ID de jugador para validarlo.");
+      return;
+    }
+    setValidatingPlayer(true);
+    setPlayerCheck(null);
+    try {
+      const res = await fetch("/api/providers/hexz/validate-player", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          catalogNodeId: node.id,
+          playerId: pid,
+          zone: findZoneValue(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const msg = data.error ?? "No se pudo validar el ID";
+        setPlayerCheck({ status: "error", valid: false, error: msg });
+        toast.error(msg);
+        return;
+      }
+      setPlayerCheck(data.result);
+      if (data.result?.valid) {
+        toast.success(
+          `Jugador verificado: ${data.result.player_name ?? pid}${data.result.region ? ` (${data.result.region})` : ""}`,
+        );
+      } else if (data.result?.status === "not_found") {
+        toast.error("Ese ID de jugador no existe. Revísalo antes de pagar.");
+      } else {
+        toast.warning(`Estado de validación: ${data.result?.status ?? "no verificado"}`);
+      }
+    } catch {
+      toast.error("Error de conexión al validar el ID.");
+    } finally {
+      setValidatingPlayer(false);
+    }
+  };
 
   const baseUsd = Number(node.price ?? 0);
   const discountedUsd = Math.max(0, Number((baseUsd * (1 - couponDiscount / 100)).toFixed(4)));
@@ -256,26 +337,80 @@ export function DirectCheckout({
         )}
 
         {requiredFields.length > 0 && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {requiredFields.map((field) => (
-              <label key={field.name} className="space-y-1.5 text-sm">
-                <span className="block font-mono text-xs uppercase text-[var(--ink-muted)]">
-                  {field.label} {field.required !== false ? "*" : ""}
-                </span>
-                <input
-                  required={field.required !== false}
-                  type={field.type || (field.inputMode === "email" ? "email" : field.inputMode === "password" ? "password" : "text")}
-                  inputMode={field.inputMode === "numbers" ? "numeric" : undefined}
-                  placeholder={getInputHint(field.inputMode)}
-                  value={serviceCreds[field.name] ?? ""}
-                  onChange={(e) => {
-                    const filtered = sanitizeByInputMode(e.target.value, field.inputMode);
-                    setServiceCreds((prev) => ({ ...prev, [field.name]: filtered }));
-                  }}
-                  className="w-full rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:border-[var(--accent-yellow)] focus:outline-none"
-                />
-              </label>
-            ))}
+          <div className="space-y-3">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {requiredFields.map((field) => (
+                <label key={field.name} className="space-y-1.5 text-sm">
+                  <span className="block font-mono text-xs uppercase text-[var(--ink-muted)]">
+                    {field.label} {field.required !== false ? "*" : ""}
+                  </span>
+                  <input
+                    required={field.required !== false}
+                    type={
+                      field.type ||
+                      (field.inputMode === "email"
+                        ? "email"
+                        : field.inputMode === "password"
+                          ? "password"
+                          : "text")
+                    }
+                    inputMode={field.inputMode === "numbers" ? "numeric" : undefined}
+                    placeholder={getInputHint(field.inputMode)}
+                    value={serviceCreds[field.name] ?? ""}
+                    onChange={(e) => {
+                      const filtered = sanitizeByInputMode(e.target.value, field.inputMode);
+                      setServiceCreds((prev) => ({ ...prev, [field.name]: filtered }));
+                      if (playerCheck) setPlayerCheck(null);
+                    }}
+                    className="w-full rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:border-[var(--accent-yellow)] focus:outline-none"
+                  />
+                </label>
+              ))}
+            </div>
+
+            {supportsPlayerValidation && (
+              <div className="flex flex-wrap items-center gap-3">
+                <ActionButton
+                  variant="highlight"
+                  disabled={validatingPlayer}
+                  onClick={handleValidatePlayerId}
+                  className="text-xs"
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>{validatingPlayer ? "Validando ID..." : "Validar ID de Jugador"}</span>
+                </ActionButton>
+
+                {playerCheck && (
+                  <div
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-xs ${
+                      playerCheck.valid
+                        ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                        : "border-red-500/50 bg-red-500/15 text-red-300"
+                    }`}
+                  >
+                    {playerCheck.valid ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          Jugador: <strong>{playerCheck.player_name ?? "Verificado"}</strong>
+                          {playerCheck.region ? ` · ${playerCheck.region}` : ""}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {playerCheck.error ||
+                            (playerCheck.status === "not_found"
+                              ? "ID de jugador no encontrado"
+                              : `Estado: ${playerCheck.status}`)}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

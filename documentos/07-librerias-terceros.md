@@ -20,3 +20,4 @@
 | `typescript` | `^5` | Desarrollo | Tipado estático estricto. |
 | `supabase` | `^3.7.0` | Desarrollo | CLI local para migraciones, link y generación de tipos TS. |
 | `eslint` / `eslint-config-next` | `^10` / `16.5.3` | Desarrollo | Linting de código y reglas Next.js. |
+| `web-push` | Instalado (`package.json`) | Envío real de notificaciones Web Push (protocolo VAPID) a la bandeja de notificaciones de Android, iOS PWA y PC. |

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { ActionButton } from "@/components/ui/action-button";
+import { PushEnableBanner } from "@/components/whatsapp/push-enable-banner";
 import type { Database } from "@/lib/types/database.types";
 
 type TplRow = Database["public"]["Tables"]["notification_templates"]["Row"];
@@ -50,6 +51,8 @@ export default function AdminNotificacionesPage() {
           Plantillas de Notificaciones
         </h1>
       </div>
+
+      <PushEnableBanner />
 
       <div className="space-y-4">
         {templates.map((tpl) => (

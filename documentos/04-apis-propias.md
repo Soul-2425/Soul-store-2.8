@@ -18,7 +18,10 @@
 | `POST` | `/api/admin/providers/sync` | Staff `apis` | Sincroniza catálogo real de proveedores (`HEXZ_RECARGAS` / `MOCK_SANDBOX`) hacia `provider_products` por lotes. |
 | `GET` | `/api/admin/providers/hexz/status` | Staff `apis` | Verifica conexión, cuenta, nivel y saldo USD disponible en Hexz Recargas API v1 (sin exponer `HEXZ_API_KEY`). |
 | `POST` | `/api/admin/providers/hexz/validate-player` | Staff `apis` | Valida un ID de jugador contra `POST /player/validate` de Hexz Recargas. |
+| `POST` | `/api/providers/hexz/validate-player` | Rate-limited (pública checkout) | Valida el ID de jugador del cliente desde el checkout directo contra Hexz (`POST /player/validate`) mostrando nickname y región sin exponer `HEXZ_API_KEY`. |
 | `POST` | `/api/webhooks/hexz` | Firma `X-Hexz-Signature` (`HEXZ_WEBHOOK_SECRET`) | Recibe eventos de estado de órdenes de Hexz (`order.completed`, `order.failed`, etc.) y actualiza `orders`. |
+| `POST/DELETE` | `/api/push/subscribe` | Sesión autenticada | Registra o elimina la suscripción Web Push (`push_subscriptions`) del dispositivo (teléfono/PC). |
+| `POST` | `/api/push/test` | Sesión autenticada | Envía una notificación Push de prueba a la bandeja del teléfono/PC del usuario autenticado. |
 | `POST` | `/api/sandbox/run` | Staff `laboratorio` | Ejecuta pruebas `API_ONLY`, `PAYMENT_VERIFIER_ONLY` y `SYNC_PAYMENT_TO_API`. |
 
 ## RPCs Atómicas en PostgreSQL

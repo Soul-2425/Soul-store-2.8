@@ -12,7 +12,7 @@ import {
   type PricingGrade,
   type PricingRole,
 } from "@/lib/pricing/engine";
-import { dispatchNotification } from "@/lib/services/notifications";
+import { dispatchNotification, notifyStaffNewOrder } from "@/lib/services/notifications";
 import { executeAutoFulfillment } from "@/lib/services/fulfillment";
 
 export async function POST(request: Request) {
@@ -219,7 +219,7 @@ export async function POST(request: Request) {
         .eq("id", validCoupon.id);
     }
 
-    // 8. Notificación al cliente
+    // 8. Notificación al cliente y Push a todos los Admins/Moderadores
     if (authCtx?.userId) {
       await dispatchNotification({
         recipientId: authCtx.userId,
@@ -235,6 +235,8 @@ export async function POST(request: Request) {
         },
       });
     }
+
+    await notifyStaffNewOrder(order);
 
     // 9. Si se pagó automáticamente con billetera, intentar auto-entrega inmediata
     let fulfillment = null;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { NotificationsClient } from "@/components/whatsapp/notifications-client";
+import { PushEnableBanner } from "@/components/whatsapp/push-enable-banner";
 import { ActionButton } from "@/components/ui/action-button";
 
 export default async function NotificacionesPage() {
@@ -32,6 +33,7 @@ export default async function NotificacionesPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-10 sm:px-6">
+      <PushEnableBanner />
       <NotificationsClient userId={user.id} initialItems={data ?? []} />
     </main>
   );
