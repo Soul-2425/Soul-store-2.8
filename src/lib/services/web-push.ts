@@ -48,7 +48,7 @@ export async function sendWebPushToUser(
     title: payload.title,
     body: payload.body,
     url: payload.url || "/notificaciones",
-    tag: payload.tag || "soul-store-alert",
+    tag: payload.tag ? `${payload.tag}-${Date.now()}` : `soul-store-${Date.now()}`,
   });
 
   let sent = 0;
@@ -64,7 +64,10 @@ export async function sendWebPushToUser(
             keys: { p256dh: sub.p256dh, auth: sub.auth },
           },
           jsonPayload,
-          { TTL: 86_400 },
+          {
+            TTL: 86_400,
+            urgency: "high",
+          },
         );
         sent += 1;
       } catch (err: unknown) {

@@ -1,4 +1,4 @@
-/* Soul Store v2.8 — Service Worker para Notificaciones Push (Bandeja del Teléfono y PC) */
+/* Soul Store v2.8 — Service Worker v2 para Notificaciones Push (Bandeja del Teléfono y PC) */
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -13,7 +13,7 @@ self.addEventListener("push", (event) => {
     title: "Soul Store",
     body: "Tienes una nueva notificación.",
     url: "/notificaciones",
-    tag: "soul-store-alert",
+    tag: "soul-store-" + Date.now(),
   };
 
   try {
@@ -32,9 +32,10 @@ self.addEventListener("push", (event) => {
     icon: "/icon-soul.svg",
     badge: "/icon-soul.svg",
     vibrate: [200, 100, 200],
-    tag: payload.tag || "soul-store-alert",
+    tag: payload.tag || "soul-store-" + Date.now(),
     renotify: true,
-    requireInteraction: false,
+    requireInteraction: true,
+    timestamp: Date.now(),
     data: {
       url: payload.url || "/notificaciones",
     },
