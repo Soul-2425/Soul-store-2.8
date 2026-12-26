@@ -1,9 +1,9 @@
 # 02 — Contexto Actual y Arquitectura
 
-## Estado Vigente (22/12/2026)
-- **Fase actual:** Fase 2 (Frontend completo, Casino Soul VIP, Monedas Virtuales y conexiones Frontend ↔ Backend) finalizada y verificada — **esperando autorización explícita del usuario en chat para la Fase Final (APIs de recargas y verificación real de Binance Pay)**.
+## Estado Vigente (25/12/2026)
+- **Fase actual:** Proveedor **Hexz Recargas API v1** integrado en `/admin/apis` con autenticación firmada HMAC-SHA256 (`HEXZ_API_KEY` en entorno servidor, `ENABLE_LIVE_PROVIDER_APIS=true`), sincronización real de catálogo, validación de ID de jugador y webhook `/api/webhooks/hexz`. **Binance Pay** sigue bloqueado (`ENABLE_LIVE_BINANCE_PAY=false`) hasta autorización explícita.
 - **Paleta oficial Soul Energy & Casino Soul (`src/styles/tokens.css`):** Fondo carbón volcánico (`#0A0A0C`–`#0E0E12`) y superficies casino (`#0B0908`–`#141110`) con ambient glows `#FF2A4B`/`#E11D48` y `#FFB72B`/`#FACC15`, Rojo Soul (`#FF2D55`), Oro Alma (`#FFB72B`–`#FFD24D`), gradiente Soul Energy (`#FF2D55 → #FFA800`), glassmorphism, tarjetas redondeadas y botones/navbar cápsula `rounded-full`.
-- **Base de datos en Supabase Cloud (`kyannwxshqlrvuegkejr`):** 11 migraciones aplicadas, RLS estricta, funciones/RPCs atómicos (pedidos, stock, billetera, casino Soul Bits `1.00 SB = $1.00 USD`, recargas virtuales), 5 buckets de Storage y Realtime habilitado.
+- **Base de datos en Supabase Cloud (`kyannwxshqlrvuegkejr`):** 12 migraciones aplicadas (incluyendo seed de `Hexz Recargas` en `api_providers`), RLS estricta, funciones/RPCs atómicos, 5 buckets de Storage y Realtime habilitado.
 - **Frontend + Backend Next.js:** Tienda pública (`/`) con Vórtice 3D atómico y neblina descendente de entrada, **Casino Soul** (`/casino`) rediseñado con Ruleta VIP de 24 luces, tarjetas ilustradas y panel de saldo luminoso, catálogo polimórfico (`/c/[slug]`) con checkout directo 1-a-1, seguimiento Realtime (`/orden/[orderNumber]`), auth (`/login`, `/registro`), billetera (`/billetera`), comunidad (`/comunidad`), notificaciones (`/notificaciones`), soporte (`/soporte`) y paneles administrativos aislados (`/admin/*`, incluyendo `/admin/casino` y `/admin/monedas-virtuales`).
 
 ## Decisiones de Arquitectura y Restricciones

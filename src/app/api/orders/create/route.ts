@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createOrderSchema } from "@/lib/validators/schemas";
 import { enforceRateLimit, getAuthContext } from "@/lib/security/auth-guard";
 import { encryptSensitiveText } from "@/lib/security/encryption";
@@ -34,16 +35,11 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!hasAdminServiceRole()) {
-      return NextResponse.json(
-        { error: "Configuración de servidor incompleta (SUPABASE_SERVICE_ROLE_KEY)." },
-        { status: 500 }
-      );
-    }
-
     const input = parsed.data;
     const authCtx = await getAuthContext();
-    const admin = createAdminSupabaseClient();
+    const admin = hasAdminServiceRole()
+      ? createAdminSupabaseClient()
+      : await createServerSupabaseClient();
 
     // 1. Verificar nodo de catálogo activo
     const { data: node } = await admin

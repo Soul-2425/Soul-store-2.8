@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { canAccessModule, getAuthContext, recordAuditLog } from "@/lib/security/auth-guard";
 import { decryptSensitiveText } from "@/lib/security/encryption";
 import { updateOrderStatusSchema } from "@/lib/validators/schemas";
@@ -20,11 +21,9 @@ export async function GET(
     return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   }
 
-  if (!hasAdminServiceRole()) {
-    return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY requerida" }, { status: 500 });
-  }
-
-  const admin = createAdminSupabaseClient();
+  const admin = hasAdminServiceRole()
+    ? createAdminSupabaseClient()
+    : await createServerSupabaseClient();
   const { data: order } = await admin
     .from("orders")
     .select("*")
@@ -83,11 +82,9 @@ export async function PATCH(
     );
   }
 
-  if (!hasAdminServiceRole()) {
-    return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY requerida" }, { status: 500 });
-  }
-
-  const admin = createAdminSupabaseClient();
+  const admin = hasAdminServiceRole()
+    ? createAdminSupabaseClient()
+    : await createServerSupabaseClient();
   const { data: updated, error } = await admin
     .from("orders")
     .update({ status: parsed.data.status })

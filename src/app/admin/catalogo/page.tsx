@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { ActionButton } from "@/components/ui/action-button";
@@ -113,7 +113,7 @@ function DraftChildrenList({
 }) {
   const label = LEVEL_LABELS[levelType];
   const nextLevel = LEVEL_NEXT[levelType];
-  const isForcedFinal = levelType === "INFO_FINAL";
+  const isForcedFinal = false;
 
   return (
     <div className="space-y-3 border border-[var(--accent-yellow)]/70 bg-[var(--surface-base)] p-3.5">
@@ -181,54 +181,65 @@ function DraftChildrenList({
                   </label>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  {!isForcedFinal && (
-                    <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--ink-primary)]">
+                <div className="space-y-2.5 border border-[var(--border-hairline)] bg-[var(--surface-base)] p-3">
+                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
+                    ¿Se deriva en {LEVEL_LABELS[nextLevel]}s / opciones internas?
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <ActionButton
+                      variant={child.hasMoreSublevels ? "highlight" : "hairline"}
+                      className="py-1.5 text-xs"
+                      onClick={() =>
+                        onUpdate(child.tempId, (d) => ({
+                          ...d,
+                          hasMoreSublevels: true,
+                          children:
+                            d.children.length === 0 ? [createEmptyChildDraft()] : d.children,
+                        }))
+                      }
+                    >
+                      Sí, tendrá {LEVEL_LABELS[nextLevel]}s
+                    </ActionButton>
+                    <ActionButton
+                      variant={!child.hasMoreSublevels ? "tactile" : "hairline"}
+                      className="py-1.5 text-xs"
+                      onClick={() =>
+                        onUpdate(child.tempId, (d) => ({
+                          ...d,
+                          hasMoreSublevels: false,
+                        }))
+                      }
+                    >
+                      No, poner precio aquí
+                    </ActionButton>
+                  </div>
+                </div>
+
+                {!showNestedChildren && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={child.price}
+                      onChange={(e) =>
+                        onUpdate(child.tempId, (d) => ({ ...d, price: e.target.value }))
+                      }
+                      placeholder="Precio USD"
+                      className="w-40 rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--ink-primary)]"
+                    />
+                    <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--ink-muted)]">
                       <input
                         type="checkbox"
-                        checked={child.hasMoreSublevels}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          onUpdate(child.tempId, (d) => ({
-                            ...d,
-                            hasMoreSublevels: checked,
-                            children:
-                              checked && d.children.length === 0
-                                ? [createEmptyChildDraft()]
-                                : d.children,
-                          }));
-                        }}
-                      />
-                      <span>También tendrá subniveles</span>
-                    </label>
-                  )}
-
-                  {!showNestedChildren && (
-                    <>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={child.price}
+                        checked={child.usesStock}
                         onChange={(e) =>
-                          onUpdate(child.tempId, (d) => ({ ...d, price: e.target.value }))
+                          onUpdate(child.tempId, (d) => ({ ...d, usesStock: e.target.checked }))
                         }
-                        placeholder="Precio USD"
-                        className="w-40 rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--ink-primary)]"
                       />
-                      <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-                        <input
-                          type="checkbox"
-                          checked={child.usesStock}
-                          onChange={(e) =>
-                            onUpdate(child.tempId, (d) => ({ ...d, usesStock: e.target.checked }))
-                          }
-                        />
-                        <span>Stock Auto</span>
-                      </label>
-                    </>
-                  )}
-                </div>
+                      <span>Stock Auto</span>
+                    </label>
+                  </div>
+                )}
 
                 {/* Personalización de campos pedidos al cliente cuando NO tiene más subniveles */}
                 {!showNestedChildren && (
@@ -269,10 +280,12 @@ function DraftChildrenList({
 export default function AdminCatalogoPage() {
   const [nodes, setNodes] = useState<CatalogNode[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState<"MANUAL" | "API">("MANUAL");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingNode, setEditingNode] = useState<CatalogNode | null>(null);
   const [parentNode, setParentNode] = useState<CatalogNode | null>(null);
+  const [selectedParentId, setSelectedParentId] = useState<string>("");
   const [name, setName] = useState("");
   const [hasSublevels, setHasSublevels] = useState<boolean>(false);
   const [price, setPrice] = useState("");
@@ -304,6 +317,7 @@ export default function AdminCatalogoPage() {
   const openCreator = (parent: CatalogNode | null = null) => {
     setEditingNode(null);
     setParentNode(parent);
+    setSelectedParentId(parent?.id ?? "");
     setName("");
     setHasSublevels(false);
     setPrice("");
@@ -320,6 +334,7 @@ export default function AdminCatalogoPage() {
   const openEditor = (node: CatalogNode) => {
     setEditingNode(node);
     setParentNode(nodes.find((n) => n.id === node.parent_id) ?? null);
+    setSelectedParentId(node.parent_id ?? "");
     setName(node.name);
     setHasSublevels(!node.is_direct_to_info && node.level_type !== "INFO_FINAL");
     setPrice(typeof node.price === "number" ? String(node.price) : "");
@@ -333,14 +348,52 @@ export default function AdminCatalogoPage() {
     setModalOpen(true);
   };
 
+  const parentOptions = useMemo(() => {
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const buildPath = (node: CatalogNode): string => {
+      const parts: string[] = [node.name];
+      let cur = node.parent_id ? byId.get(node.parent_id) : undefined;
+      let guard = 0;
+      while (cur && guard < 8) {
+        parts.unshift(cur.name);
+        cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
+        guard++;
+      }
+      return parts.join(" › ");
+    };
+
+    const isDescendant = (candidateId: string, ancestorId: string): boolean => {
+      let cur = byId.get(candidateId);
+      let guard = 0;
+      while (cur && guard < 10) {
+        if (cur.id === ancestorId) return true;
+        cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
+        guard++;
+      }
+      return false;
+    };
+
+    return nodes
+      .filter((n) => {
+        if (n.is_direct_to_info || n.level_type === "INFO_FINAL") return false;
+        if (editingNode && isDescendant(n.id, editingNode.id)) return false;
+        return true;
+      })
+      .map((n) => ({
+        id: n.id,
+        label: buildPath(n),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [nodes, editingNode]);
+
   const activeLevel: CatalogNode["level_type"] = editingNode
     ? editingNode.level_type
     : parentNode
       ? LEVEL_NEXT[parentNode.level_type]
       : "CATEGORY";
   const nextChildLevel = LEVEL_NEXT[activeLevel];
-  const forcedFinal = activeLevel === "INFO_FINAL";
-  const showPriceStep = forcedFinal || !hasSublevels;
+  const forcedFinal = false;
+  const showPriceStep = !hasSublevels;
 
   const uploadImage = async (file: File): Promise<string> => {
     const supabase = createClient();
@@ -359,14 +412,15 @@ export default function AdminCatalogoPage() {
     parentId: string,
     childLevel: CatalogNode["level_type"],
     drafts: InlineChildDraft[],
-    existingSlugs: Set<string>
+    existingSlugs: Set<string>,
+    sourceSection: "MANUAL" | "API"
   ): Promise<number> => {
     let insertedCount = 0;
 
     for (const draft of drafts) {
       if (!draft.name.trim()) continue;
       const childImg = draft.imageFile ? await uploadImage(draft.imageFile) : null;
-      const isFinal = !draft.hasMoreSublevels || childLevel === "INFO_FINAL";
+      const isFinal = !draft.hasMoreSublevels;
       const serializedFields = isFinal ? serializeFieldsForDb(draft.requiredFields) : [];
 
       const { data: created, error } = await supabase
@@ -376,6 +430,7 @@ export default function AdminCatalogoPage() {
           slug: makeSlug(draft.name, existingSlugs),
           parent_id: parentId,
           level_type: childLevel,
+          catalog_source: sourceSection,
           image: childImg,
           is_direct_to_info: isFinal,
           uses_stock_storage: isFinal ? draft.usesStock : false,
@@ -394,7 +449,8 @@ export default function AdminCatalogoPage() {
           created.id,
           LEVEL_NEXT[childLevel],
           draft.children,
-          existingSlugs
+          existingSlugs,
+          sourceSection
         );
       }
     }
@@ -409,7 +465,7 @@ export default function AdminCatalogoPage() {
       return;
     }
 
-    const isFinalPurchase = !hasSublevels || activeLevel === "INFO_FINAL";
+    const isFinalPurchase = !hasSublevels;
     setSaving(true);
 
     try {
@@ -419,15 +475,20 @@ export default function AdminCatalogoPage() {
       let imageUrl: string | null = editingNode?.image ?? null;
       if (imageFile) imageUrl = await uploadImage(imageFile);
 
-      const parsedPrice = isFinalPurchase && price.trim() !== "" ? Number(price) : null;
-      const serializedFields = isFinalPurchase ? serializeFieldsForDb(requiredFields) : [];
+      const parsedPrice = price.trim() !== "" ? Number(price) : null;
+      const serializedFields = serializeFieldsForDb(requiredFields);
       let savedParentId: string;
+
+      const effectiveSource: "MANUAL" | "API" = activeSection;
+      const effectiveParentId = selectedParentId || null;
 
       if (editingNode) {
         const { error } = await supabase
           .from("catalog_nodes")
           .update({
             name: name.trim(),
+            parent_id: effectiveParentId,
+            catalog_source: effectiveSource,
             image: imageUrl,
             is_direct_to_info: isFinalPurchase,
             uses_stock_storage: isFinalPurchase ? usesStock : false,
@@ -446,8 +507,9 @@ export default function AdminCatalogoPage() {
           .insert({
             name: name.trim(),
             slug: makeSlug(name, existingSlugs),
-            parent_id: parentNode?.id ?? null,
+            parent_id: effectiveParentId,
             level_type: activeLevel,
+            catalog_source: effectiveSource,
             image: imageUrl,
             is_direct_to_info: isFinalPurchase,
             uses_stock_storage: isFinalPurchase ? usesStock : false,
@@ -470,7 +532,8 @@ export default function AdminCatalogoPage() {
           savedParentId,
           nextChildLevel,
           childDrafts,
-          existingSlugs
+          existingSlugs,
+          effectiveSource
         );
       }
 
@@ -499,21 +562,84 @@ export default function AdminCatalogoPage() {
     loadNodes();
   };
 
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  const manualCount = useMemo(
+    () => nodes.filter((n) => (n.catalog_source || "MANUAL") === "MANUAL").length,
+    [nodes],
+  );
+  const apiCount = useMemo(
+    () => nodes.filter((n) => n.catalog_source === "API").length,
+    [nodes],
+  );
+
+  const sectionNodes = useMemo(() => {
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const matching = nodes.filter((n) => (n.catalog_source || "MANUAL") === activeSection);
+    const includedIds = new Set(matching.map((n) => n.id));
+
+    // Incluir también los ancestros (Categoría > Subcategoría > Producto) para que se vea igual que en los productos normales
+    for (const n of matching) {
+      let curParentId = n.parent_id;
+      let guard = 0;
+      while (curParentId && guard < 10) {
+        includedIds.add(curParentId);
+        curParentId = byId.get(curParentId)?.parent_id ?? null;
+        guard++;
+      }
+    }
+
+    return nodes.filter((n) => includedIds.has(n.id));
+  }, [nodes, activeSection]);
+
   const childrenMap = useMemo(() => {
+    const validIds = new Set(sectionNodes.map((n) => n.id));
     const map = new Map<string | null, CatalogNode[]>();
-    for (const n of nodes) {
-      const key = n.parent_id ?? null;
+    for (const n of sectionNodes) {
+      const key = n.parent_id && validIds.has(n.parent_id) ? n.parent_id : null;
       const arr = map.get(key) ?? [];
       arr.push(n);
       map.set(key, arr);
     }
     return map;
-  }, [nodes]);
+  }, [sectionNodes]);
+
+  const toggleCollapse = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const parentIdsWithChildren = useMemo(() => {
+    const ids: string[] = [];
+    for (const [key, list] of childrenMap.entries()) {
+      if (key && list.length > 0) ids.push(key);
+    }
+    return ids;
+  }, [childrenMap]);
+
+  const allExpanded =
+    parentIdsWithChildren.length > 0 &&
+    parentIdsWithChildren.every((id) => expandedIds.has(id));
+
+  const toggleAll = () => {
+    if (allExpanded) {
+      setExpandedIds(new Set());
+    } else {
+      setExpandedIds(new Set(parentIdsWithChildren));
+    }
+  };
 
   const renderTree = (parentId: string | null, depth = 0): React.ReactNode => {
     const list = childrenMap.get(parentId) ?? [];
     return list.map((node) => {
-      const canHaveChildren = !node.is_direct_to_info && node.level_type !== "INFO_FINAL";
+      const childList = childrenMap.get(node.id) ?? [];
+      const hasChildren = childList.length > 0;
+      const isCollapsed = !expandedIds.has(node.id);
+      const canHaveChildren = !node.is_direct_to_info;
       const nextLabel = LEVEL_LABELS[LEVEL_NEXT[node.level_type]];
       const fieldsCount = Array.isArray(node.required_fields) ? node.required_fields.length : 0;
 
@@ -521,10 +647,38 @@ export default function AdminCatalogoPage() {
         <div key={node.id} className="space-y-2">
           <div
             style={{ marginLeft: `${depth * 20}px` }}
-            className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3"
+            onClick={hasChildren ? () => toggleCollapse(node.id) : undefined}
+            role={hasChildren ? "button" : undefined}
+            tabIndex={hasChildren ? 0 : undefined}
+            aria-expanded={hasChildren ? !isCollapsed : undefined}
+            onKeyDown={
+              hasChildren
+                ? (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleCollapse(node.id);
+                    }
+                  }
+                : undefined
+            }
+            className={`flex flex-wrap items-center justify-between gap-3 border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 ${
+              hasChildren
+                ? "cursor-pointer hover:border-[var(--accent-yellow)]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-yellow)]"
+                : ""
+            }`}
           >
             <div className="flex items-center gap-3">
-              {depth > 0 && <ChevronRight className="h-4 w-4 text-[var(--ink-muted)]" />}
+              {hasChildren ? (
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-[var(--surface-base)] text-[var(--accent-yellow)]">
+                  {isCollapsed ? (
+                    <ChevronRight className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </span>
+              ) : (
+                depth > 0 && <ChevronRight className="h-4 w-4 text-[var(--ink-muted)]/50" />
+              )}
               {node.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -539,7 +693,14 @@ export default function AdminCatalogoPage() {
               )}
 
               <div>
-                <p className="font-semibold text-[var(--ink-primary)]">{node.name}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-[var(--ink-primary)]">{node.name}</p>
+                  {hasChildren && (
+                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] tabular-nums text-[var(--ink-muted)]">
+                      {childList.length} {childList.length === 1 ? "opción" : "opciones"}
+                    </span>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
                   <span className="text-[var(--accent-yellow)]">
                     {LEVEL_LABELS[node.level_type]}
@@ -560,7 +721,10 @@ export default function AdminCatalogoPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="flex flex-wrap items-center gap-2"
+              onClick={(e) => e.stopPropagation()}
+            >
               {canHaveChildren && (
                 <ActionButton
                   variant="highlight"
@@ -590,7 +754,7 @@ export default function AdminCatalogoPage() {
             </div>
           </div>
 
-          {renderTree(node.id, depth + 1)}
+          {!isCollapsed && renderTree(node.id, depth + 1)}
         </div>
       );
     });
@@ -599,39 +763,93 @@ export default function AdminCatalogoPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
-        <h1 className="font-[var(--font-display)] text-3xl font-bold text-[var(--ink-primary)]">
-          Catálogo
-        </h1>
-        <ActionButton variant="tactile" onClick={() => openCreator(null)}>
-          <Plus className="h-4 w-4" />
-          <span>Crear Categoría</span>
-        </ActionButton>
+        <div>
+          <h1 className="font-[var(--font-display)] text-3xl font-bold text-[var(--ink-primary)]">
+            Catálogo
+          </h1>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            Administra tus categorías y productos por separado (Manual o API); ambas secciones son
+            visibles para tus clientes.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {parentIdsWithChildren.length > 0 && (
+            <ActionButton variant="hairline" className="text-xs" onClick={toggleAll}>
+              {allExpanded ? "Ocultar todo" : "Expandir todo"}
+            </ActionButton>
+          )}
+          <ActionButton variant="tactile" onClick={() => openCreator(null)}>
+            <Plus className="h-4 w-4" />
+            <span>
+              Crear Categoría ({activeSection === "API" ? "API" : "Manual"})
+            </span>
+          </ActionButton>
+        </div>
+      </div>
+
+      {/* Selector de 2 Secciones: Catálogo Manual / Catálogo API */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveSection("MANUAL")}
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-[border-color,background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-yellow)] ${
+            activeSection === "MANUAL"
+              ? "border-[var(--accent-yellow)] bg-[var(--accent-yellow)]/15 text-[var(--accent-yellow)]"
+              : "border-white/10 bg-[var(--surface-elevated)] text-[var(--ink-muted)] hover:text-white"
+          }`}
+        >
+          <span>Catálogo Manual</span>
+          <span className="rounded-full bg-black/40 px-2 py-0.5 font-mono text-[10px] tabular-nums">
+            {manualCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSection("API")}
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-[border-color,background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-yellow)] ${
+            activeSection === "API"
+              ? "border-[var(--accent-yellow)] bg-[var(--accent-yellow)]/15 text-[var(--accent-yellow)]"
+              : "border-white/10 bg-[var(--surface-elevated)] text-[var(--ink-muted)] hover:text-white"
+          }`}
+        >
+          <span>Catálogo API</span>
+          <span className="rounded-full bg-black/40 px-2 py-0.5 font-mono text-[10px] tabular-nums">
+            {apiCount}
+          </span>
+        </button>
       </div>
 
       {loading ? (
         <p className="font-mono text-xs text-[var(--ink-muted)]">Cargando catálogo...</p>
-      ) : nodes.length > 0 ? (
+      ) : sectionNodes.length > 0 ? (
         <div className="space-y-3">{renderTree(null, 0)}</div>
       ) : (
         <div className="border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-10 text-center">
           <p className="font-[var(--font-display)] text-lg font-bold text-[var(--ink-primary)]">
-            Aún no hay categorías creadas
+            {activeSection === "API"
+              ? "Aún no hay categorías ni productos en Catálogo API"
+              : "Aún no hay categorías en Catálogo Manual"}
           </p>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Pulsa el botón para crear tu primera categoría y definir sus subniveles directamente hacia abajo.
+            {activeSection === "API"
+              ? "Crea aquí tus categorías para productos API o aprueba productos desde Centro de APIs."
+              : "Pulsa el botón para crear tu primera categoría manual y definir sus subniveles."}
           </p>
           <div className="mt-5">
             <ActionButton variant="tactile" onClick={() => openCreator(null)}>
               <Plus className="h-4 w-4" />
-              <span>Crear Primera Categoría</span>
+              <span>
+                Crear Primera Categoría ({activeSection === "API" ? "API" : "Manual"})
+              </span>
             </ActionButton>
           </div>
         </div>
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[#121216] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
             <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <div>
                 <h2 className="font-[var(--font-display)] text-2xl font-bold text-[var(--ink-primary)]">
@@ -667,6 +885,24 @@ export default function AdminCatalogoPage() {
                   placeholder="Ej. Streaming, Juegos, Gift Cards"
                   className="w-full rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:border-[var(--accent-yellow)] focus:outline-none"
                 />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="font-mono text-xs uppercase text-[var(--ink-muted)]">
+                  Categoría / Ubicación Padre
+                </span>
+                <select
+                  value={selectedParentId}
+                  onChange={(e) => setSelectedParentId(e.target.value)}
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--surface-base)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-yellow)] focus:outline-none"
+                >
+                  <option value="">Sin padre (Categoría principal / Raíz)</option>
+                  {parentOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               </label>
 
               <div className="space-y-2">

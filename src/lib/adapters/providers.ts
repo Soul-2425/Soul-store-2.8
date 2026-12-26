@@ -1,3 +1,5 @@
+import { HexzRecargasProviderAdapter } from "@/lib/adapters/hexz-recargas";
+
 export interface ProviderFulfillmentRequest {
   orderNumber: string;
   externalSku: string;
@@ -18,6 +20,13 @@ export interface ProviderSyncedProduct {
   providerCost: number;
   requiredFields: Array<{ name: string; label: string; type: string; required: boolean }>;
   availableRegions: string[];
+  gameId?: string | null;
+  gameName?: string | null;
+  section?: string | null;
+  inStock?: boolean;
+  providerStatus?: string | null;
+  listPrice?: number | null;
+  storePrice?: number | null;
 }
 
 export interface ProviderAdapter {
@@ -79,6 +88,7 @@ class MockSandboxProviderAdapter implements ProviderAdapter {
 
 const adapters = new Map<string, ProviderAdapter>([
   ["MOCK_SANDBOX", new MockSandboxProviderAdapter()],
+  ["HEXZ_RECARGAS", new HexzRecargasProviderAdapter()],
 ]);
 
 export function getProviderAdapter(adapterCode?: string | null): ProviderAdapter {

@@ -1,4 +1,5 @@
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getProviderAdapter } from "@/lib/adapters/providers";
 import {
   createDeliverySocialPost,
@@ -12,15 +13,9 @@ export interface FulfillmentResult {
 }
 
 export async function executeAutoFulfillment(orderNumber: string): Promise<FulfillmentResult> {
-  if (!hasAdminServiceRole()) {
-    return {
-      completed: false,
-      mode: "MANUAL",
-      message: "SUPABASE_SERVICE_ROLE_KEY no configurada; la orden queda en procesamiento manual.",
-    };
-  }
-
-  const admin = createAdminSupabaseClient();
+  const admin = hasAdminServiceRole()
+    ? createAdminSupabaseClient()
+    : await createServerSupabaseClient();
 
   const { data: order } = await admin
     .from("orders")

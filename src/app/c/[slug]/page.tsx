@@ -98,6 +98,32 @@ export default async function CatalogNodePage({
   const showDirectCheckout =
     node.is_direct_to_info || node.level_type === "INFO_FINAL" || (children ?? []).length === 0;
 
+  // Respaldo para productos API: si required_fields o price quedaron vacíos en catalog_nodes,
+  // heredar los requisitos y costo base configurados desde provider_products (ej. Hexz Recargas)
+  let resolvedNode = node;
+  const hasFields = Array.isArray(node.required_fields) && node.required_fields.length > 0;
+  if (
+    showDirectCheckout &&
+    node.provider_id &&
+    node.external_provider_sku &&
+    (!hasFields || typeof node.price !== "number")
+  ) {
+    const { data: provProd } = await supabase
+      .from("provider_products")
+      .select("required_fields, provider_cost")
+      .eq("provider_id", node.provider_id)
+      .eq("external_product_id", node.external_provider_sku)
+      .maybeSingle();
+
+    if (provProd) {
+      resolvedNode = {
+        ...node,
+        required_fields: hasFields ? node.required_fields : provProd.required_fields,
+        price: typeof node.price === "number" ? node.price : Number(provProd.provider_cost),
+      };
+    }
+  }
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -135,13 +161,13 @@ export default async function CatalogNodePage({
               )}
             </div>
           </div>
-          {typeof node.price === "number" && (
+          {typeof resolvedNode.price === "number" && (
             <div className="border border-[var(--accent-yellow)] bg-[var(--surface-base)] px-4 py-2.5">
               <span className="block font-mono text-[10px] uppercase text-[var(--ink-muted)]">
                 Precio base
               </span>
               <PriceTag
-                priceUsd={node.price}
+                priceUsd={resolvedNode.price}
                 className="text-xl text-[var(--accent-yellow)]"
               />
             </div>
@@ -151,7 +177,7 @@ export default async function CatalogNodePage({
 
       {showDirectCheckout ? (
         <DirectCheckout
-          node={node}
+          node={resolvedNode}
           paymentMethods={paymentMethods ?? []}
           currencies={currencies ?? []}
           stockCount={stockCount}

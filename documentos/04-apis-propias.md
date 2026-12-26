@@ -15,7 +15,10 @@
 | `POST` | `/api/auth/apply-referral` | Rate-limited | Vincula un código de referido `soul-` al registrarse (`linked_coupon_id`, rol, grado y beneficios). |
 | `POST` | `/api/admin/coupons` | Staff `cupones` | Crea cupones cifrados guardando solo `code_hash` y `code_hint`. |
 | `GET/POST` | `/api/admin/stock` | Staff `stock` | Consulta inventario y carga ítems cifrados con AES-256-GCM en `stock_items`. |
-| `POST` | `/api/admin/providers/sync` | Staff `apis` | Sincroniza catálogo de proveedores (modo sandbox hasta autorización final). |
+| `POST` | `/api/admin/providers/sync` | Staff `apis` | Sincroniza catálogo real de proveedores (`HEXZ_RECARGAS` / `MOCK_SANDBOX`) hacia `provider_products` por lotes. |
+| `GET` | `/api/admin/providers/hexz/status` | Staff `apis` | Verifica conexión, cuenta, nivel y saldo USD disponible en Hexz Recargas API v1 (sin exponer `HEXZ_API_KEY`). |
+| `POST` | `/api/admin/providers/hexz/validate-player` | Staff `apis` | Valida un ID de jugador contra `POST /player/validate` de Hexz Recargas. |
+| `POST` | `/api/webhooks/hexz` | Firma `X-Hexz-Signature` (`HEXZ_WEBHOOK_SECRET`) | Recibe eventos de estado de órdenes de Hexz (`order.completed`, `order.failed`, etc.) y actualiza `orders`. |
 | `POST` | `/api/sandbox/run` | Staff `laboratorio` | Ejecuta pruebas `API_ONLY`, `PAYMENT_VERIFIER_ONLY` y `SYNC_PAYMENT_TO_API`. |
 
 ## RPCs Atómicas en PostgreSQL

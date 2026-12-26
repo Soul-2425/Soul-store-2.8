@@ -195,7 +195,15 @@ export function DirectCheckout({
         throw new Error(data.error ?? "Error creando el pedido");
       }
 
-      toast.success(`Orden ${data.orderNumber} registrada`);
+      if (data.fulfillment?.message) {
+        if (data.fulfillment.completed) {
+          toast.success(`Orden ${data.orderNumber}: ${data.fulfillment.message}`);
+        } else {
+          toast.warning(`Orden ${data.orderNumber}: ${data.fulfillment.message}`);
+        }
+      } else {
+        toast.success(`Orden ${data.orderNumber} registrada`);
+      }
       router.push(`/orden/${data.orderNumber}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Error inesperado");
@@ -277,20 +285,36 @@ export function DirectCheckout({
             2. Método de Pago ({selected.code})
           </h2>
 
-          {userId && walletBalanceUsd >= discountedUsd && discountedUsd > 0 && (
-            <label className="flex cursor-pointer items-center justify-between border border-[var(--accent-yellow)] bg-[var(--surface-base)] p-3">
-              <div className="flex items-center gap-2">
+          {userId && (
+            <label
+              className={`flex items-center justify-between gap-3 border p-3 ${
+                walletBalanceUsd >= discountedUsd && discountedUsd > 0
+                  ? "cursor-pointer border-[var(--accent-yellow)] bg-[var(--surface-base)]"
+                  : "cursor-not-allowed border-[var(--border-hairline)] bg-[var(--surface-base)]/60 opacity-75"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
                 <input
                   type="checkbox"
+                  disabled={walletBalanceUsd < discountedUsd || discountedUsd <= 0}
                   checked={useWallet}
                   onChange={(e) => setUseWallet(e.target.checked)}
                 />
-                <Wallet className="h-4 w-4 text-[var(--accent-yellow)]" />
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  Pagar al instante con mi Billetera ({formatFromUsd(walletBalanceUsd)})
-                </span>
+                <Wallet className="h-4 w-4 shrink-0 text-[var(--accent-yellow)]" />
+                <div className="text-sm">
+                  <span className="block font-semibold text-[var(--ink-primary)]">
+                    Pagar con mi Saldo de Cuenta
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-[var(--accent-yellow)]">
+                    Saldo disponible: {walletBalanceUsd.toFixed(2)} SC
+                  </span>
+                </div>
               </div>
-              <span className="font-mono text-xs text-[var(--accent-yellow)]">SIN COMPROBANTE</span>
+              <span className="shrink-0 font-mono text-[11px] font-bold uppercase text-[var(--accent-yellow)]">
+                {walletBalanceUsd >= discountedUsd && discountedUsd > 0
+                  ? "SIN COMPROBANTE"
+                  : "SALDO INSUFICIENTE"}
+              </span>
             </label>
           )}
 

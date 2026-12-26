@@ -1,4 +1,4 @@
-﻿
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"catalog_nodes": {
                   Row: {
-                    "after_content": string | null,"available_regions": (string)[] | null,"created_at": string,"external_provider_sku": string | null,"id": string,"image": string | null,"is_active": boolean,"is_auto_fulfillment": boolean,"is_direct_to_info": boolean,"is_tested_in_sandbox": boolean,"level_type": string,"name": string,"og_image": string | null,"parent_id": string | null,"price": number | null,"provider_id": string | null,"required_fields": Json | null,"reseller_price": number | null,"seo_description": string | null,"seo_keywords": string | null,"seo_title": string | null,"service_instructions": string | null,"slug": string,"sort_order": number,"tier_prices_usd": Json | null,"updated_at": string,"uses_stock_storage": boolean
+                    "after_content": string | null,"available_regions": (string)[] | null,"catalog_source": string,"created_at": string,"external_provider_sku": string | null,"id": string,"image": string | null,"is_active": boolean,"is_auto_fulfillment": boolean,"is_direct_to_info": boolean,"is_tested_in_sandbox": boolean,"level_type": string,"name": string,"og_image": string | null,"parent_id": string | null,"price": number | null,"provider_id": string | null,"required_fields": Json | null,"reseller_price": number | null,"seo_description": string | null,"seo_keywords": string | null,"seo_title": string | null,"service_instructions": string | null,"slug": string,"sort_order": number,"tier_prices_usd": Json | null,"updated_at": string,"uses_stock_storage": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "after_content"?: string | null,"available_regions"?: (string)[] | null,"created_at"?: string,"external_provider_sku"?: string | null,"id"?: string,"image"?: string | null,"is_active"?: boolean,"is_auto_fulfillment"?: boolean,"is_direct_to_info"?: boolean,"is_tested_in_sandbox"?: boolean,"level_type": string,"name": string,"og_image"?: string | null,"parent_id"?: string | null,"price"?: number | null,"provider_id"?: string | null,"required_fields"?: Json | null,"reseller_price"?: number | null,"seo_description"?: string | null,"seo_keywords"?: string | null,"seo_title"?: string | null,"service_instructions"?: string | null,"slug": string,"sort_order"?: number,"tier_prices_usd"?: Json | null,"updated_at"?: string,"uses_stock_storage"?: boolean
+                    "after_content"?: string | null,"available_regions"?: (string)[] | null,"catalog_source"?: string,"created_at"?: string,"external_provider_sku"?: string | null,"id"?: string,"image"?: string | null,"is_active"?: boolean,"is_auto_fulfillment"?: boolean,"is_direct_to_info"?: boolean,"is_tested_in_sandbox"?: boolean,"level_type": string,"name": string,"og_image"?: string | null,"parent_id"?: string | null,"price"?: number | null,"provider_id"?: string | null,"required_fields"?: Json | null,"reseller_price"?: number | null,"seo_description"?: string | null,"seo_keywords"?: string | null,"seo_title"?: string | null,"service_instructions"?: string | null,"slug": string,"sort_order"?: number,"tier_prices_usd"?: Json | null,"updated_at"?: string,"uses_stock_storage"?: boolean
                   }
                   Update: {
-                    "after_content"?: string | null,"available_regions"?: (string)[] | null,"created_at"?: string,"external_provider_sku"?: string | null,"id"?: string,"image"?: string | null,"is_active"?: boolean,"is_auto_fulfillment"?: boolean,"is_direct_to_info"?: boolean,"is_tested_in_sandbox"?: boolean,"level_type"?: string,"name"?: string,"og_image"?: string | null,"parent_id"?: string | null,"price"?: number | null,"provider_id"?: string | null,"required_fields"?: Json | null,"reseller_price"?: number | null,"seo_description"?: string | null,"seo_keywords"?: string | null,"seo_title"?: string | null,"service_instructions"?: string | null,"slug"?: string,"sort_order"?: number,"tier_prices_usd"?: Json | null,"updated_at"?: string,"uses_stock_storage"?: boolean
+                    "after_content"?: string | null,"available_regions"?: (string)[] | null,"catalog_source"?: string,"created_at"?: string,"external_provider_sku"?: string | null,"id"?: string,"image"?: string | null,"is_active"?: boolean,"is_auto_fulfillment"?: boolean,"is_direct_to_info"?: boolean,"is_tested_in_sandbox"?: boolean,"level_type"?: string,"name"?: string,"og_image"?: string | null,"parent_id"?: string | null,"price"?: number | null,"provider_id"?: string | null,"required_fields"?: Json | null,"reseller_price"?: number | null,"seo_description"?: string | null,"seo_keywords"?: string | null,"seo_title"?: string | null,"service_instructions"?: string | null,"slug"?: string,"sort_order"?: number,"tier_prices_usd"?: Json | null,"updated_at"?: string,"uses_stock_storage"?: boolean
                   }
                   Relationships: [
                     {
@@ -423,14 +423,14 @@ isOneToOne: false
                   ]
                 },"provider_products": {
                   Row: {
-                    "available_regions": (string)[] | null,"external_product_id": string,"id": string,"is_approved_to_catalog": boolean,"linked_catalog_node_id": string | null,"name": string,"provider_cost": number,"provider_id": string,"required_fields": NonNullable<Json>
+                    "available_regions": (string)[] | null,"external_product_id": string,"game_id": string | null,"game_name": string | null,"id": string,"in_stock": boolean,"is_approved_to_catalog": boolean,"linked_catalog_node_id": string | null,"list_price": number | null,"name": string,"provider_cost": number,"provider_id": string,"provider_status": string,"required_fields": NonNullable<Json>,"section": string | null,"store_price": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_regions"?: (string)[] | null,"external_product_id": string,"id"?: string,"is_approved_to_catalog"?: boolean,"linked_catalog_node_id"?: string | null,"name": string,"provider_cost": number,"provider_id": string,"required_fields"?: NonNullable<Json>
+                    "available_regions"?: (string)[] | null,"external_product_id": string,"game_id"?: string | null,"game_name"?: string | null,"id"?: string,"in_stock"?: boolean,"is_approved_to_catalog"?: boolean,"linked_catalog_node_id"?: string | null,"list_price"?: number | null,"name": string,"provider_cost": number,"provider_id": string,"provider_status"?: string,"required_fields"?: NonNullable<Json>,"section"?: string | null,"store_price"?: number | null
                   }
                   Update: {
-                    "available_regions"?: (string)[] | null,"external_product_id"?: string,"id"?: string,"is_approved_to_catalog"?: boolean,"linked_catalog_node_id"?: string | null,"name"?: string,"provider_cost"?: number,"provider_id"?: string,"required_fields"?: NonNullable<Json>
+                    "available_regions"?: (string)[] | null,"external_product_id"?: string,"game_id"?: string | null,"game_name"?: string | null,"id"?: string,"in_stock"?: boolean,"is_approved_to_catalog"?: boolean,"linked_catalog_node_id"?: string | null,"list_price"?: number | null,"name"?: string,"provider_cost"?: number,"provider_id"?: string,"provider_status"?: string,"required_fields"?: NonNullable<Json>,"section"?: string | null,"store_price"?: number | null
                   }
                   Relationships: [
                     {
