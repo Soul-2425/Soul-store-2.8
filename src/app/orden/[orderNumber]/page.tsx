@@ -29,9 +29,16 @@ export default async function OrderTrackingPage({
     }
   }
 
+  const sanitizedOrder = {
+    ...order,
+    api_response_log: null,
+    service_credentials_encrypted: null,
+    delivered_payload_encrypted: null,
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <OrderTracker initialOrder={order} initialDeliveredPayload={deliveredPayload} />
+      <OrderTracker initialOrder={sanitizedOrder} initialDeliveredPayload={deliveredPayload} />
       <div className="flex justify-between text-xs font-mono">
         <Link href="/" className="text-[var(--ink-muted)] hover:text-[var(--accent-yellow)]">
           ← Seguir comprando

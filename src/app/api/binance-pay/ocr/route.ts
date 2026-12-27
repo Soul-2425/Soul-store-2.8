@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { getAuthContext } from "@/lib/security/auth-guard";
+import { enforceRateLimit, getAuthContext } from "@/lib/security/auth-guard";
 import { BINANCE_FRIENDLY_MESSAGES } from "@/lib/adapters/binance-pay";
+
+const MAX_OCR_FILE_BYTES = 4 * 1024 * 1024; // 4 MB
+const ALLOWED_OCR_MIMES = new Set(["image/png", "image/jpeg", "image/jpg", "image/webp"]);
 
 function extractBinanceFields(rawText: string) {
   const txMatch =
@@ -24,6 +27,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   }
 
+  const allowed = await enforceRateLimit(`binance:ocr:${authCtx.userId}`, 6, 60);
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Demasiadas lecturas OCR seguidas. Intenta nuevamente en un minuto." },
+      { status: 429 }
+    );
+  }
+
   try {
     const contentType = request.headers.get("content-type") ?? "";
     let extractedText = "";
@@ -38,6 +49,20 @@ export async function POST(request: Request) {
         );
       }
 
+      if (!ALLOWED_OCR_MIMES.has(file.type.toLowerCase())) {
+        return NextResponse.json(
+          { ok: false, error: "Formato de imagen no soportado. Usa PNG, JPG o WEBP." },
+          { status: 415 }
+        );
+      }
+
+      if (file.size <= 0 || file.size > MAX_OCR_FILE_BYTES) {
+        return NextResponse.json(
+          { ok: false, error: "La captura excede el tamaño máximo permitido (4 MB)." },
+          { status: 413 }
+        );
+      }
+
       const buffer = Buffer.from(await file.arrayBuffer());
       const { createWorker } = await import("tesseract.js");
       const worker = await createWorker("eng+spa");
@@ -49,7 +74,7 @@ export async function POST(request: Request) {
       }
     } else {
       const body = (await request.json()) as { rawText?: string };
-      extractedText = body.rawText ?? "";
+      extractedText = (body.rawText ?? "").slice(0, 10_000);
     }
 
     const parsed = extractBinanceFields(extractedText);

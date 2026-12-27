@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/admin";
+import { getActivePaymentMethods, getStoreBootstrapData } from "@/lib/data/store-bootstrap";
 import { CasinoClient } from "@/components/casino/casino-client";
 import { ActionButton } from "@/components/ui/action-button";
 
@@ -9,33 +11,28 @@ export const metadata = {
 };
 
 export default async function CasinoSoulPage() {
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const pub = createPublicSupabaseClient();
 
   const [
+    bootstrap,
+    paymentMethods,
     { data: configs },
     { data: prizes },
     { data: rifas },
-    { data: boletos },
     { data: misiones },
-    { data: paymentMethods },
-    { data: currencies },
   ] = await Promise.all([
-    supabase.from("config_economia").select("*"),
-    supabase
+    getStoreBootstrapData(),
+    getActivePaymentMethods(),
+    pub.from("config_economia").select("*"),
+    pub
       .from("casino_premios")
       .select("*")
       .eq("juego", "ruleta")
       .eq("activo", true)
       .order("sort_order")
       .order("id"),
-    supabase.from("rifas").select("*").order("fecha_cierre", { ascending: true }),
-    supabase.from("rifa_boletos").select("*"),
-    supabase.from("casino_misiones").select("*").eq("activa", true),
-    supabase.from("payment_methods").select("*").eq("is_active", true),
-    supabase.from("currencies").select("*").eq("is_active", true),
+    pub.from("rifas").select("*").order("fecha_cierre", { ascending: true }).limit(20),
+    pub.from("casino_misiones").select("*").eq("activa", true),
   ]);
 
   const cfgMap = new Map<string, number>();
@@ -44,32 +41,9 @@ export default async function CasinoSoulPage() {
   }
 
   const casinoPublico = (cfgMap.get("casino_publico") ?? 0) === 1;
+  const user = bootstrap.user;
+  const isSuperAdmin = user?.baseRole === "SUPER_ADMIN";
 
-  let profile: {
-    display_name: string;
-    base_role: string;
-    soul_bits: number;
-    soul_bits_bono: number;
-    racha_dia: number;
-  } | null = null;
-  let soulCoinsUsd = 0;
-
-  if (user) {
-    const [{ data: p }, { data: w }] = await Promise.all([
-      supabase
-        .from("user_profiles")
-        .select("display_name, base_role, soul_bits, soul_bits_bono, racha_dia")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      supabase.from("wallet_balances").select("balance_usd").eq("user_id", user.id).maybeSingle(),
-    ]);
-    profile = p;
-    soulCoinsUsd = Number(w?.balance_usd ?? 0);
-  }
-
-  const isSuperAdmin = profile?.base_role === "SUPER_ADMIN";
-
-  // Si el suiche público está apagado y el usuario no es SUPER_ADMIN, mostrar pantalla cerrada
   if (!casinoPublico && !isSuperAdmin) {
     return (
       <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center gap-4 px-4 py-20 text-center">
@@ -85,6 +59,27 @@ export default async function CasinoSoulPage() {
     );
   }
 
+  const activeRifaIds = (rifas ?? [])
+    .filter((r) => r.estado === "activa")
+    .map((r) => r.id);
+
+  const [{ data: boletos }, rachaRow] = await Promise.all([
+    activeRifaIds.length > 0
+      ? pub.from("rifa_boletos").select("*").in("rifa_id", activeRifaIds)
+      : Promise.resolve({ data: [] }),
+    user
+      ? (async () => {
+          const supabase = await createServerSupabaseClient();
+          const { data } = await supabase
+            .from("user_profiles")
+            .select("racha_dia")
+            .eq("user_id", user.id)
+            .maybeSingle();
+          return data;
+        })()
+      : Promise.resolve(null),
+  ]);
+
   const streakRewardsCents = [1, 2, 3, 4, 5, 6, 7].map(
     (d) => cfgMap.get(`racha_dia_${d}`) ?? d * 5
   );
@@ -93,11 +88,11 @@ export default async function CasinoSoulPage() {
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-10 sm:px-6">
       <CasinoClient
         userId={user?.id ?? null}
-        userName={profile?.display_name ?? user?.email?.split("@")[0] ?? "Cliente"}
-        initialSb={profile?.soul_bits ?? 0}
-        initialBono={profile?.soul_bits_bono ?? 0}
-        initialCoinsUsd={soulCoinsUsd}
-        initialRachaDia={profile?.racha_dia ?? 0}
+        userName={user?.displayName ?? "Cliente"}
+        initialSb={user?.soulBitsCents ?? 0}
+        initialBono={user?.soulBitsBonoCents ?? 0}
+        initialCoinsUsd={user?.soulCoinsUsd ?? 0}
+        initialRachaDia={rachaRow?.racha_dia ?? 0}
         isHiddenPreview={!casinoPublico && isSuperAdmin}
         costs={{
           ruleta: cfgMap.get("costo_giro_ruleta") ?? 25,
@@ -112,8 +107,8 @@ export default async function CasinoSoulPage() {
         boletos={boletos ?? []}
         misiones={misiones ?? []}
         ranking={[]}
-        paymentMethods={paymentMethods ?? []}
-        currencies={currencies ?? []}
+        paymentMethods={paymentMethods}
+        currencies={bootstrap.currencies}
       />
     </main>
   );

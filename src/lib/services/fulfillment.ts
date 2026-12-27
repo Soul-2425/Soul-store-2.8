@@ -1,5 +1,5 @@
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { decryptSensitiveText } from "@/lib/security/encryption";
 import { getProviderAdapter } from "@/lib/adapters/providers";
 import {
   createDeliverySocialPost,
@@ -12,10 +12,36 @@ export interface FulfillmentResult {
   message: string;
 }
 
+function resolveOrderServiceCredentials(order: {
+  service_credentials_encrypted: string | null;
+  service_credentials: unknown;
+}): Record<string, unknown> {
+  if (order.service_credentials_encrypted) {
+    try {
+      const parsed = JSON.parse(decryptSensitiveText(order.service_credentials_encrypted));
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Fallback to legacy column if decryption fails
+    }
+  }
+  if (order.service_credentials && typeof order.service_credentials === "object" && !Array.isArray(order.service_credentials)) {
+    return order.service_credentials as Record<string, unknown>;
+  }
+  return {};
+}
+
 export async function executeAutoFulfillment(orderNumber: string): Promise<FulfillmentResult> {
-  const admin = hasAdminServiceRole()
-    ? createAdminSupabaseClient()
-    : await createServerSupabaseClient();
+  if (!hasAdminServiceRole()) {
+    return {
+      completed: false,
+      mode: "MANUAL",
+      message: "Configuración del servidor incompleta (SUPABASE_SERVICE_ROLE_KEY requerida).",
+    };
+  }
+
+  const admin = createAdminSupabaseClient();
 
   const { data: order } = await admin
     .from("orders")
@@ -92,7 +118,7 @@ export async function executeAutoFulfillment(orderNumber: string): Promise<Fulfi
     };
   }
 
-  // 2. Auto-entrega vía Proveedor API (Sandbox hasta autorización final)
+  // 2. Auto-entrega vía Proveedor API
   if (node.is_auto_fulfillment && node.provider_id && node.external_provider_sku) {
     const { data: provider } = await admin
       .from("api_providers")
@@ -110,10 +136,11 @@ export async function executeAutoFulfillment(orderNumber: string): Promise<Fulfi
     }
 
     const adapter = getProviderAdapter(provider.adapter_code);
+    const serviceCredentials = resolveOrderServiceCredentials(order);
     const result = await adapter.fulfillOrder(provider.base_url, {
       orderNumber: order.order_number,
       externalSku: node.external_provider_sku,
-      serviceCredentials: (order.service_credentials as Record<string, unknown>) ?? {},
+      serviceCredentials,
     });
 
     if (!result.success) {

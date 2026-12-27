@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BadgeDollarSign,
   Bell,
   Boxes,
   ChevronDown,
@@ -18,9 +19,9 @@ import {
   QrCode,
   RefreshCw,
   Share2,
-  ShieldCheck,
   ShoppingBag,
   Ticket,
+  Users,
   Wallet,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ const ADMIN_LINKS = [
   { href: "/admin", label: "Resumen", icon: LayoutDashboard },
   { href: "/admin/pedidos/nuevos", label: "Gestión de Pedidos", icon: ShoppingBag },
   { href: "/admin/catalogo", label: "Catálogo", icon: Layers },
+  { href: "/admin/precios", label: "Gestor de Precios", icon: BadgeDollarSign },
   { href: "/admin/stock", label: "Stock Digital", icon: Boxes },
   { href: "/admin/casino", label: "Casino", icon: Dices },
   { href: "/admin/monedas-virtuales", label: "Monedas Virtual", icon: Wallet },
@@ -38,7 +40,7 @@ const ADMIN_LINKS = [
   { href: "/admin/branding", label: "Branding", icon: Palette },
   { href: "/admin/redes-oficiales", label: "Redes Oficiales", icon: Share2 },
   { href: "/admin/cupones", label: "Cupones soul-", icon: Ticket },
-  { href: "/admin/roles", label: "Roles y Precios", icon: ShieldCheck },
+  { href: "/admin/roles", label: "Gestor de Usuarios", icon: Users },
   { href: "/admin/notificaciones", label: "Notificaciones", icon: Bell },
   { href: "/admin/soporte", label: "Soporte", icon: Headphones },
   { href: "/admin/laboratorio", label: "Laboratorio", icon: FlaskConical },

@@ -3,11 +3,11 @@ import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/a
 import { safeEqual } from "@/lib/security/hmac";
 
 async function handleCleanup(request: Request) {
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = (process.env.CRON_SECRET || "").trim();
   const authHeader = request.headers.get("authorization") ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
 
-  if (cronSecret && (!token || !safeEqual(token, cronSecret))) {
+  if (!cronSecret || !token || !safeEqual(token, cronSecret)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 

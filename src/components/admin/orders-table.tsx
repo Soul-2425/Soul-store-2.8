@@ -29,17 +29,22 @@ export function AdminOrdersTable({
   const [orders, setOrders] = useState<OrderRow[]>(initialOrders);
   const [selectedOrder, setSelectedOrder] = useState<OrderRow | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [decryptedCreds, setDecryptedCreds] = useState<Record<string, unknown> | null>(null);
   const [loadingModal, setLoadingModal] = useState(false);
 
   const openInfoModal = async (order: OrderRow) => {
     setSelectedOrder(order);
     setReceiptUrl(null);
+    setDecryptedCreds(null);
     setLoadingModal(true);
     try {
       const res = await fetch(`/api/orders/${order.order_number}`);
       if (res.ok) {
         const data = await res.json();
         setReceiptUrl(data.receiptSignedUrl ?? null);
+        if (data.serviceCredentials && typeof data.serviceCredentials === "object") {
+          setDecryptedCreds(data.serviceCredentials);
+        }
       }
     } finally {
       setLoadingModal(false);
@@ -179,7 +184,9 @@ export function AdminOrdersTable({
                   Credenciales del Servicio
                 </span>
                 <pre className="mt-2 overflow-x-auto font-mono text-xs text-[var(--ink-primary)]">
-                  {JSON.stringify(selectedOrder.service_credentials, null, 2)}
+                  {loadingModal
+                    ? "Descifrando credenciales..."
+                    : JSON.stringify(decryptedCreds ?? selectedOrder.service_credentials, null, 2)}
                 </pre>
               </div>
 

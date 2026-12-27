@@ -1,5 +1,4 @@
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { sendWebPushToUser } from "@/lib/services/web-push";
 import type { Database } from "@/lib/types/database.types";
 
@@ -35,33 +34,20 @@ export function interpolateTemplate(
 }
 
 export async function getStaffUserIdsReliable(): Promise<string[]> {
-  if (hasAdminServiceRole()) {
-    try {
-      const admin = createAdminSupabaseClient();
-      const { data, error } = await admin
-        .from("user_profiles")
-        .select("user_id")
-        .in("base_role", ["SUPER_ADMIN", "MODERATOR"]);
-      if (!error && data && data.length > 0) {
-        return data.map((r) => r.user_id);
-      }
-    } catch {
-      // Fallback to RPC
-    }
+  if (!hasAdminServiceRole()) {
+    return [];
   }
 
-  const supabase = await createServerSupabaseClient();
-  const { data: rpcRows } = await supabase.rpc("get_staff_user_ids" as never);
-  const rpcList = rpcRows as unknown as Array<{ user_id: string }> | null;
-  if (Array.isArray(rpcList) && rpcList.length > 0) {
-    return rpcList.map((r) => r.user_id);
-  }
-
-  const { data: directRows } = await supabase
+  const admin = createAdminSupabaseClient();
+  const { data, error } = await admin
     .from("user_profiles")
     .select("user_id")
     .in("base_role", ["SUPER_ADMIN", "MODERATOR"]);
-  return (directRows ?? []).map((r) => r.user_id);
+
+  if (error || !data) {
+    return [];
+  }
+  return data.map((r) => r.user_id);
 }
 
 export async function dispatchNotification(params: {
@@ -73,11 +59,10 @@ export async function dispatchNotification(params: {
   relatedPostId?: string;
   pushUrl?: string;
 }): Promise<void> {
-  const db = hasAdminServiceRole()
-    ? createAdminSupabaseClient()
-    : await createServerSupabaseClient();
+  if (!hasAdminServiceRole()) return;
+  const admin = createAdminSupabaseClient();
 
-  const { data: tpl } = await db
+  const { data: tpl } = await admin
     .from("notification_templates")
     .select("*")
     .eq("event_key", params.eventKey)
@@ -102,7 +87,7 @@ export async function dispatchNotification(params: {
         ? `${params.variables.cliente ?? "Alguien"} comentó en ${params.variables.juego ?? "una publicación"}.`
         : `${params.variables.cliente ?? "Cliente"} · ${params.variables.juego ?? "Servicio"} · ${params.variables.precio ?? ""}`;
 
-  await db.from("notification_messages").insert({
+  await admin.from("notification_messages").insert({
     recipient_id: params.recipientId,
     channel: params.channel,
     event_key: params.eventKey,
@@ -112,7 +97,6 @@ export async function dispatchNotification(params: {
     related_post_id: params.relatedPostId ?? null,
   });
 
-  // Enviar notificación Push real a la bandeja del teléfono / PC
   const defaultUrl =
     params.eventKey === "ADMIN_NEW_ORDER"
       ? "/admin/pedidos/nuevos"
@@ -160,13 +144,12 @@ export async function createDeliverySocialPost(
   order: Database["public"]["Tables"]["orders"]["Row"],
   productImage?: string | null,
 ): Promise<void> {
-  const db = hasAdminServiceRole()
-    ? createAdminSupabaseClient()
-    : await createServerSupabaseClient();
+  if (!hasAdminServiceRole()) return;
+  const admin = createAdminSupabaseClient();
 
   const sanitizedName = order.customer_name.trim().split(" ")[0] || "Cliente";
 
-  await db.from("social_posts").upsert(
+  await admin.from("social_posts").upsert(
     {
       order_number: order.order_number,
       customer_display_name: sanitizedName,

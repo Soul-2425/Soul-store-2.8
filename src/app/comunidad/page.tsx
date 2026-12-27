@@ -1,48 +1,42 @@
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/admin";
+import { getStoreBootstrapData } from "@/lib/data/store-bootstrap";
 import { CommunityClient } from "@/components/social/community-client";
 
 export default async function ComunidadPage() {
-  const supabase = await createServerSupabaseClient();
+  const pub = createPublicSupabaseClient();
   const nowIso = new Date().toISOString();
 
-  const [
-    { data: stories },
-    { data: posts },
-    { data: comments },
-    {
-      data: { user },
-    },
-  ] = await Promise.all([
-    supabase
+  const [bootstrap, { data: stories }, { data: posts }] = await Promise.all([
+    getStoreBootstrapData(),
+    pub
       .from("admin_stories")
       .select("*")
       .gt("expires_at", nowIso)
       .order("created_at", { ascending: false }),
-    supabase
+    pub
       .from("social_posts")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(30),
-    supabase
-      .from("post_comments")
-      .select("*")
-      .order("created_at", { ascending: true })
-      .limit(150),
-    supabase.auth.getUser(),
   ]);
 
-  let userInfo: { id: string; displayName: string } | null = null;
-  if (user) {
-    const { data: profile } = await supabase
-      .from("user_profiles")
-      .select("display_name")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    userInfo = {
-      id: user.id,
-      displayName: profile?.display_name ?? user.email?.split("@")[0] ?? "Usuario",
-    };
-  }
+  const postIds = (posts ?? []).map((p) => p.id);
+  const { data: comments } =
+    postIds.length > 0
+      ? await pub
+          .from("post_comments")
+          .select("*")
+          .in("post_id", postIds)
+          .order("created_at", { ascending: true })
+          .limit(200)
+      : { data: [] };
+
+  const userInfo = bootstrap.user
+    ? {
+        id: bootstrap.user.id,
+        displayName: bootstrap.user.displayName,
+      }
+    : null;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6">

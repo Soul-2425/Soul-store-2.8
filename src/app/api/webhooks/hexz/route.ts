@@ -25,32 +25,36 @@ interface HexzWebhookEvent {
 }
 
 export async function POST(request: Request) {
-  const rawBody = await request.text();
   const webhookSecret = (process.env.HEXZ_WEBHOOK_SECRET || "").trim();
+  if (!webhookSecret) {
+    return NextResponse.json(
+      { error: "Webhook deshabilitado: falta configurar HEXZ_WEBHOOK_SECRET en el servidor." },
+      { status: 503 }
+    );
+  }
 
-  if (webhookSecret) {
-    const ts = request.headers.get("x-hexz-timestamp");
-    const sig = request.headers.get("x-hexz-signature");
-    const prevSig = request.headers.get("x-hexz-signature-previous");
+  const rawBody = await request.text();
+  const ts = request.headers.get("x-hexz-timestamp");
+  const sig = request.headers.get("x-hexz-signature");
+  const prevSig = request.headers.get("x-hexz-signature-previous");
 
-    const validPrimary = verifyHexzWebhookSignature({
-      rawBody,
-      timestamp: ts,
-      signatureHeader: sig,
-      secret: webhookSecret,
-    });
-    const validPrev = prevSig
-      ? verifyHexzWebhookSignature({
-          rawBody,
-          timestamp: ts,
-          signatureHeader: prevSig,
-          secret: webhookSecret,
-        })
-      : false;
+  const validPrimary = verifyHexzWebhookSignature({
+    rawBody,
+    timestamp: ts,
+    signatureHeader: sig,
+    secret: webhookSecret,
+  });
+  const validPrev = prevSig
+    ? verifyHexzWebhookSignature({
+        rawBody,
+        timestamp: ts,
+        signatureHeader: prevSig,
+        secret: webhookSecret,
+      })
+    : false;
 
-    if (!validPrimary && !validPrev) {
-      return NextResponse.json({ error: "Firma de webhook inválida" }, { status: 401 });
-    }
+  if (!validPrimary && !validPrev) {
+    return NextResponse.json({ error: "Firma de webhook inválida" }, { status: 401 });
   }
 
   let payload: HexzWebhookEvent;

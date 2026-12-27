@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createOrderSchema } from "@/lib/validators/schemas";
-import { enforceRateLimit, getAuthContext } from "@/lib/security/auth-guard";
+import { enforceRateLimit, getAuthContext, getClientIp } from "@/lib/security/auth-guard";
 import { encryptSensitiveText } from "@/lib/security/encryption";
 import { hashCouponCode, isValidCouponFormat } from "@/lib/security/hmac";
 import {
@@ -17,7 +16,14 @@ import { executeAutoFulfillment } from "@/lib/services/fulfillment";
 
 export async function POST(request: Request) {
   try {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    if (!hasAdminServiceRole()) {
+      return NextResponse.json(
+        { error: "Configuración del servidor incompleta (SUPABASE_SERVICE_ROLE_KEY)." },
+        { status: 500 }
+      );
+    }
+
+    const ip = getClientIp(request);
     const allowed = await enforceRateLimit(`orders:create:${ip}`, 15, 60);
     if (!allowed) {
       return NextResponse.json(
@@ -37,9 +43,7 @@ export async function POST(request: Request) {
 
     const input = parsed.data;
     const authCtx = await getAuthContext();
-    const admin = hasAdminServiceRole()
-      ? createAdminSupabaseClient()
-      : await createServerSupabaseClient();
+    const admin = createAdminSupabaseClient();
 
     // 1. Verificar nodo de catálogo activo
     const { data: node } = await admin
@@ -69,7 +73,38 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. Anti-duplicidad de imagen de comprobante por SHA-256
+    // 3. Validar existencia real del comprobante en Storage y anti-duplicidad SHA-256
+    if (!input.useWalletBalance) {
+      if (
+        !input.paymentReceiptKey ||
+        input.paymentReceiptKey.startsWith("WALLET") ||
+        input.paymentReceiptKey.includes("..")
+      ) {
+        return NextResponse.json(
+          { error: "El comprobante de pago subido es obligatorio y debe ser válido." },
+          { status: 400 }
+        );
+      }
+
+      if (authCtx && !input.paymentReceiptKey.startsWith(`${authCtx.userId}/`)) {
+        return NextResponse.json(
+          { error: "Ruta de comprobante no corresponde al usuario autenticado." },
+          { status: 403 }
+        );
+      }
+
+      const { data: signedCheck, error: receiptErr } = await admin.storage
+        .from("receipts")
+        .createSignedUrl(input.paymentReceiptKey, 60);
+
+      if (receiptErr || !signedCheck?.signedUrl) {
+        return NextResponse.json(
+          { error: "No se encontró el archivo de comprobante en el servidor. Súbelo nuevamente." },
+          { status: 400 }
+        );
+      }
+    }
+
     if (input.receiptSha256) {
       const { data: dup } = await admin
         .from("orders")
@@ -90,22 +125,32 @@ export async function POST(request: Request) {
       authCtx?.profile.base_role === "RESELLER" ? "RESELLER" : "CUSTOMER";
     const grade: PricingGrade = (authCtx?.profile.tier_grade as PricingGrade) ?? "GRADE_4";
 
-    const [{ data: tierRule }, { data: p2pConfig }, { data: currencyRow }] = await Promise.all([
+    const normalizedCurrency = input.currencyCode.toUpperCase();
+    const [{ data: tierRules }, { data: p2pConfig }, { data: currencyRow }] = await Promise.all([
       admin
         .from("tier_price_rules")
         .select("*")
         .eq("catalog_node_id", node.id)
         .eq("target_role", role)
         .eq("target_grade", grade)
-        .maybeSingle(),
+        .in("currency_code", ["USD", normalizedCurrency]),
       admin.from("p2p_price_config").select("*").eq("id", 1).single(),
       admin
         .from("currencies")
         .select("*")
-        .eq("code", input.currencyCode.toUpperCase())
+        .eq("code", normalizedCurrency)
         .eq("is_active", true)
         .maybeSingle(),
     ]);
+
+    const usdTierRule = (tierRules ?? []).find((r) => r.currency_code === "USD") ?? null;
+    const localCurrencyRule =
+      normalizedCurrency !== "USD" && normalizedCurrency !== "USDT"
+        ? (tierRules ?? []).find((r) => r.currency_code === normalizedCurrency) ?? null
+        : null;
+    const localFixedRule = localCurrencyRule?.is_fixed_local ? localCurrencyRule : null;
+    const localP2pUsdtRule =
+      localCurrencyRule && !localCurrencyRule.is_fixed_local ? localCurrencyRule : null;
 
     if (!p2pConfig) {
       return NextResponse.json({ error: "Tasas P2P no configuradas." }, { status: 500 });
@@ -125,11 +170,22 @@ export async function POST(request: Request) {
       const hasUses = !coupon?.max_uses || coupon.current_uses < coupon.max_uses;
 
       if (coupon && notExpired && hasUses) {
-        validCoupon = coupon;
+        // Consumo atómico para evitar condición de carrera en cupones limitados
+        const { data: consumed } = await admin.rpc("consume_coupon_use", {
+          p_coupon_id: coupon.id,
+        });
+        if (consumed) {
+          validCoupon = coupon;
+        }
       }
     }
 
-    const baseUsd = resolveUnitPriceUsd({ node, role, grade, tierRule });
+    const baseUsd = resolveUnitPriceUsd({
+      node,
+      role,
+      grade,
+      tierRule: localP2pUsdtRule ?? usdTierRule,
+    });
     const exchangeRate = resolveExchangeRate(
       input.currencyCode,
       p2pConfig,
@@ -140,6 +196,7 @@ export async function POST(request: Request) {
       currencyCode: input.currencyCode,
       exchangeRate,
       coupon: validCoupon,
+      fixedLocalPrice: localFixedRule ? Number(localFixedRule.price_usd) : null,
     });
 
     // 5. Generar correlativo atómico Soul-000000
@@ -176,7 +233,7 @@ export async function POST(request: Request) {
 
     const encryptedCreds = encryptSensitiveText(JSON.stringify(input.serviceCredentials));
 
-    // 7. Insertar orden
+    // 7. Insertar orden (service_credentials vacío en claro; solo persiste cifrado AES-256-GCM)
     const { data: order, error: insertErr } = await admin
       .from("orders")
       .insert({
@@ -196,9 +253,9 @@ export async function POST(request: Request) {
         catalog_node_id: node.id,
         payment_method: paidByWallet ? "WALLET_BALANCE" : input.paymentMethod,
         payment_reference: input.paymentReference ?? null,
-        payment_receipt_key: input.paymentReceiptKey,
+        payment_receipt_key: paidByWallet ? "WALLET_INTERNAL" : input.paymentReceiptKey,
         receipt_sha256: input.receiptSha256 ?? null,
-        service_credentials: input.serviceCredentials as Record<string, never>,
+        service_credentials: {} as Record<string, never>,
         service_credentials_encrypted: encryptedCreds,
         is_auto_verified: paidByWallet,
       })
@@ -210,13 +267,6 @@ export async function POST(request: Request) {
         { error: insertErr?.message ?? "No se pudo crear la orden." },
         { status: 500 }
       );
-    }
-
-    if (validCoupon) {
-      await admin
-        .from("coupon_codes")
-        .update({ current_uses: validCoupon.current_uses + 1 })
-        .eq("id", validCoupon.id);
     }
 
     // 8. Notificación al cliente y Push a todos los Admins/Moderadores

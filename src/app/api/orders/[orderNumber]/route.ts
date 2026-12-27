@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { canAccessModule, getAuthContext, recordAuditLog } from "@/lib/security/auth-guard";
 import { decryptSensitiveText } from "@/lib/security/encryption";
 import { updateOrderStatusSchema } from "@/lib/validators/schemas";
@@ -21,9 +20,11 @@ export async function GET(
     return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   }
 
-  const admin = hasAdminServiceRole()
-    ? createAdminSupabaseClient()
-    : await createServerSupabaseClient();
+  if (!hasAdminServiceRole()) {
+    return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY requerida" }, { status: 500 });
+  }
+
+  const admin = createAdminSupabaseClient();
   const { data: order } = await admin
     .from("orders")
     .select("*")
@@ -56,10 +57,34 @@ export async function GET(
     }
   }
 
+  let serviceCredentials: Record<string, unknown> = {};
+  if (order.service_credentials_encrypted) {
+    try {
+      const parsed = JSON.parse(decryptSensitiveText(order.service_credentials_encrypted));
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        serviceCredentials = parsed as Record<string, unknown>;
+      }
+    } catch {
+      serviceCredentials = {};
+    }
+  } else if (order.service_credentials && typeof order.service_credentials === "object") {
+    serviceCredentials = order.service_credentials as Record<string, unknown>;
+  }
+
+  const safeOrder = isStaff
+    ? order
+    : {
+        ...order,
+        api_response_log: null,
+        service_credentials_encrypted: null,
+        delivered_payload_encrypted: null,
+      };
+
   return NextResponse.json({
-    order,
+    order: safeOrder,
     receiptSignedUrl,
     deliveredPayload,
+    serviceCredentials: isStaff ? serviceCredentials : undefined,
   });
 }
 
@@ -74,6 +99,10 @@ export async function PATCH(
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
 
+  if (!hasAdminServiceRole()) {
+    return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY requerida" }, { status: 500 });
+  }
+
   const parsed = updateOrderStatusSchema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json(
@@ -82,9 +111,7 @@ export async function PATCH(
     );
   }
 
-  const admin = hasAdminServiceRole()
-    ? createAdminSupabaseClient()
-    : await createServerSupabaseClient();
+  const admin = createAdminSupabaseClient();
   const { data: updated, error } = await admin
     .from("orders")
     .update({ status: parsed.data.status })

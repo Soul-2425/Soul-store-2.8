@@ -15,6 +15,7 @@ export interface PriceBreakdown {
   currencyCode: string;
   exchangeRate: number;
   finalLocalPrice: number;
+  isFixedLocal?: boolean;
 }
 
 export function resolveUnitPriceUsd(params: {
@@ -55,8 +56,40 @@ export function calculateAuthoritativePrice(params: {
   currencyCode: string;
   exchangeRate: number;
   coupon?: CouponRow | null;
+  fixedLocalPrice?: number | null;
 }): PriceBreakdown {
-  const { baseUsd, currencyCode, exchangeRate, coupon } = params;
+  const { baseUsd, currencyCode, exchangeRate, coupon, fixedLocalPrice } = params;
+  const normalizedCode = currencyCode.toUpperCase();
+
+  // Si existe precio fijo en moneda local (MXN / VES), respetar el monto local exacto sin fluctuar con P2P
+  if (
+    typeof fixedLocalPrice === "number" &&
+    Number.isFinite(fixedLocalPrice) &&
+    fixedLocalPrice >= 0 &&
+    normalizedCode !== "USD" &&
+    normalizedCode !== "USDT"
+  ) {
+    const discountPct =
+      coupon && coupon.is_active && typeof coupon.discount_percent === "number"
+        ? coupon.discount_percent
+        : 0;
+    const discountLocal = Number(((fixedLocalPrice * discountPct) / 100).toFixed(2));
+    const finalLocalPrice = Math.max(0, Number((fixedLocalPrice - discountLocal).toFixed(2)));
+    const safeRate = exchangeRate > 0 ? exchangeRate : 1;
+    const equivBaseUsd = Number((fixedLocalPrice / safeRate).toFixed(4));
+    const equivDiscountUsd = Number((discountLocal / safeRate).toFixed(4));
+    const finalUsd = Math.max(0, Number((equivBaseUsd - equivDiscountUsd).toFixed(4)));
+
+    return {
+      baseUsd: equivBaseUsd,
+      discountUsd: equivDiscountUsd,
+      finalUsd,
+      currencyCode: normalizedCode,
+      exchangeRate: safeRate,
+      finalLocalPrice,
+      isFixedLocal: true,
+    };
+  }
 
   let discountUsd = 0;
   if (coupon && coupon.is_active && typeof coupon.discount_percent === "number") {
@@ -70,8 +103,9 @@ export function calculateAuthoritativePrice(params: {
     baseUsd: Number(baseUsd.toFixed(4)),
     discountUsd,
     finalUsd,
-    currencyCode: currencyCode.toUpperCase(),
+    currencyCode: normalizedCode,
     exchangeRate,
     finalLocalPrice,
+    isFixedLocal: false,
   };
 }

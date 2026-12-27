@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
+import { canAccessModule, enforceRateLimit, getAuthContext } from "@/lib/security/auth-guard";
 import { dispatchNotification, getStaffUserIdsReliable } from "@/lib/services/notifications";
 import { sendWebPushToUser } from "@/lib/services/web-push";
 
@@ -16,18 +16,22 @@ type EventPayload =
   | { type: "SUPPORT_ADMIN_REPLY"; ticketId: string; messagePreview: string }
   | { type: "SUPPORT_USER_MESSAGE"; ticketId: string; messagePreview: string; tagLabel?: string };
 
-async function getStaffUserIds(): Promise<string[]> {
-  return getStaffUserIdsReliable();
-}
-
 export async function POST(request: Request) {
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  const authCtx = await getAuthContext();
+  if (!authCtx) {
     return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+  }
+
+  if (!hasAdminServiceRole()) {
+    return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY requerida" }, { status: 500 });
+  }
+
+  const allowed = await enforceRateLimit(`notif:event:${authCtx.userId}`, 25, 60);
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Demasiados eventos seguidos. Espera un momento." },
+      { status: 429 }
+    );
   }
 
   const body = (await request.json().catch(() => null)) as EventPayload | null;
@@ -35,11 +39,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Evento inválido" }, { status: 400 });
   }
 
-  const db = hasAdminServiceRole() ? createAdminSupabaseClient() : supabase;
+  const admin = createAdminSupabaseClient();
+  const actorDisplayName = authCtx.profile.display_name || "Un usuario";
 
   try {
     if (body.type === "SOCIAL_LIKE") {
-      const staffIds = await getStaffUserIds();
+      const staffIds = await getStaffUserIdsReliable();
       await Promise.all(
         staffIds.map((staffId) =>
           dispatchNotification({
@@ -49,8 +54,8 @@ export async function POST(request: Request) {
             relatedPostId: body.postId,
             pushUrl: "/comunidad",
             variables: {
-              cliente: body.actorName || "Un usuario",
-              juego: body.productName || "una publicación",
+              cliente: actorDisplayName,
+              juego: (body.productName || "una publicación").slice(0, 100),
             },
           }),
         ),
@@ -59,7 +64,7 @@ export async function POST(request: Request) {
     }
 
     if (body.type === "SOCIAL_COMMENT") {
-      const staffIds = await getStaffUserIds();
+      const staffIds = await getStaffUserIdsReliable();
       await Promise.all(
         staffIds.map((staffId) =>
           dispatchNotification({
@@ -69,8 +74,8 @@ export async function POST(request: Request) {
             relatedPostId: body.postId,
             pushUrl: "/comunidad",
             variables: {
-              cliente: body.actorName || "Un usuario",
-              juego: body.productName || "una publicación",
+              cliente: actorDisplayName,
+              juego: (body.productName || "una publicación").slice(0, 100),
             },
           }),
         ),
@@ -79,7 +84,11 @@ export async function POST(request: Request) {
     }
 
     if (body.type === "SUPPORT_ADMIN_REPLY") {
-      const { data: ticket } = await db
+      if (!canAccessModule(authCtx, "soporte")) {
+        return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+      }
+
+      const { data: ticket } = await admin
         .from("support_tickets")
         .select("user_id, tag_label, order_number")
         .eq("id", body.ticketId)
@@ -90,9 +99,9 @@ export async function POST(request: Request) {
       }
 
       const title = `Soporte Soul Store · ${ticket.tag_label}`;
-      const text = body.messagePreview.slice(0, 140);
+      const text = (body.messagePreview || "").slice(0, 140);
 
-      await db.from("notification_messages").insert({
+      await admin.from("notification_messages").insert({
         recipient_id: ticket.user_id,
         channel: "SYSTEM",
         event_key: "SUPPORT_REPLY",
@@ -112,13 +121,23 @@ export async function POST(request: Request) {
     }
 
     if (body.type === "SUPPORT_USER_MESSAGE") {
-      const staffIds = await getStaffUserIds();
-      const title = `Nuevo mensaje de Soporte${body.tagLabel ? ` · ${body.tagLabel}` : ""}`;
-      const text = body.messagePreview.slice(0, 140);
+      const { data: ownTicket } = await admin
+        .from("support_tickets")
+        .select("id, user_id, tag_label")
+        .eq("id", body.ticketId)
+        .maybeSingle();
+
+      if (!ownTicket || ownTicket.user_id !== authCtx.userId) {
+        return NextResponse.json({ error: "Ticket no válido para este usuario" }, { status: 403 });
+      }
+
+      const staffIds = await getStaffUserIdsReliable();
+      const title = `Nuevo mensaje de Soporte · ${ownTicket.tag_label}`;
+      const text = (body.messagePreview || "").slice(0, 140);
 
       await Promise.all(
         staffIds.map(async (staffId) => {
-          await db.from("notification_messages").insert({
+          await admin.from("notification_messages").insert({
             recipient_id: staffId,
             channel: "SYSTEM",
             event_key: "SUPPORT_USER_MESSAGE",

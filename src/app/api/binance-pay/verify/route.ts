@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
-import { enforceRateLimit, getAuthContext } from "@/lib/security/auth-guard";
+import { canAccessModule, enforceRateLimit, getAuthContext, getClientIp } from "@/lib/security/auth-guard";
 import { verifyBinancePaySchema } from "@/lib/validators/schemas";
 import {
   BINANCE_FRIENDLY_MESSAGES,
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Debes iniciar sesión para verificar pagos." }, { status: 401 });
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const ip = getClientIp(request);
   const allowed = await enforceRateLimit(`binance:verify:${authCtx.userId}`, 12, 60);
   if (!allowed) {
     return NextResponse.json(
@@ -64,9 +64,47 @@ export async function POST(request: Request) {
     );
   }
 
+  // En ORDER_CHECKOUT, obtener siempre el monto autoritativo y propiedad desde la BD
+  let authoritativeAmountUsd = parsed.data.expectedAmountUsd;
+  if (parsed.data.flowType === "ORDER_CHECKOUT") {
+    if (!parsed.data.orderNumber) {
+      return NextResponse.json(
+        { error: "orderNumber es obligatorio para verificar pago de una orden." },
+        { status: 400 }
+      );
+    }
+
+    const { data: targetOrder } = await admin
+      .from("orders")
+      .select("id, order_number, user_id, status, unit_price_usd, discount_applied")
+      .eq("order_number", parsed.data.orderNumber)
+      .maybeSingle();
+
+    if (!targetOrder) {
+      return NextResponse.json({ error: "Orden no encontrada." }, { status: 404 });
+    }
+
+    const isOrdersStaff = canAccessModule(authCtx, "pedidos");
+    if (!isOrdersStaff && targetOrder.user_id !== authCtx.userId) {
+      return NextResponse.json({ error: "No autorizado para verificar esta orden." }, { status: 403 });
+    }
+
+    if (targetOrder.status !== "NEW_ORDER") {
+      return NextResponse.json(
+        { error: "Esta orden ya fue procesada o no admite verificación de pago." },
+        { status: 409 }
+      );
+    }
+
+    authoritativeAmountUsd = Math.max(
+      0.01,
+      Number((Number(targetOrder.unit_price_usd) - Number(targetOrder.discount_applied)).toFixed(2))
+    );
+  }
+
   const verification = await verifyBinancePayTransaction({
     transactionId: parsed.data.transactionId,
-    expectedAmountUsd: parsed.data.expectedAmountUsd,
+    expectedAmountUsd: authoritativeAmountUsd,
     acceptedCurrency: bpConfig.accepted_currency,
     toleranceCents: bpConfig.amount_tolerance_cents,
     sandboxMode: isStaffSandbox,
@@ -81,7 +119,7 @@ export async function POST(request: Request) {
     p_flow_type: parsed.data.flowType,
     p_order_number: parsed.data.orderNumber ?? "",
     p_user_id: authCtx.userId,
-    p_amount_detected: verification.detectedAmount ?? parsed.data.expectedAmountUsd,
+    p_amount_detected: verification.detectedAmount ?? authoritativeAmountUsd,
     p_currency: verification.detectedCurrency ?? bpConfig.accepted_currency,
     p_source_type: parsed.data.sourceType,
     p_client_ip: ip,
@@ -109,7 +147,8 @@ export async function POST(request: Request) {
         is_auto_verified: true,
         payment_reference: parsed.data.transactionId.trim(),
       })
-      .eq("order_number", parsed.data.orderNumber);
+      .eq("order_number", parsed.data.orderNumber)
+      .eq("status", "NEW_ORDER");
 
     fulfillment = await executeAutoFulfillment(parsed.data.orderNumber);
   }

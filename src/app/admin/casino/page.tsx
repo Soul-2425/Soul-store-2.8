@@ -146,6 +146,7 @@ export default function AdminCasinoPage() {
         ? "Casino Soul ACTIVADO y visible para el público"
         : "Casino Soul OCULTO del público (solo pruebas SUPER_ADMIN)"
     );
+    await fetch("/api/admin/cache/revalidate", { method: "POST" }).catch(() => {});
     router.refresh();
   };
 

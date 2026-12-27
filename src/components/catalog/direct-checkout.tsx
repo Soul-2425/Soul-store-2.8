@@ -54,6 +54,8 @@ export function DirectCheckout({
   userDisplayName,
   userId,
   walletBalanceUsd,
+  fixedLocalPrices,
+  currencyBaseUsdOverrides,
 }: {
   node: CatalogNode;
   paymentMethods: PaymentMethod[];
@@ -63,6 +65,8 @@ export function DirectCheckout({
   userDisplayName?: string;
   userId: string | null;
   walletBalanceUsd: number;
+  fixedLocalPrices?: Record<string, number>;
+  currencyBaseUsdOverrides?: Record<string, number>;
 }) {
   const router = useRouter();
   const { selected, formatFromUsd, getActiveRate } = useCurrency();
@@ -180,9 +184,19 @@ export function DirectCheckout({
     }
   };
 
-  const baseUsd = Number(node.price ?? 0);
+  const selectedCodeUpper = selected.code.toUpperCase();
+  const baseUsd =
+    typeof currencyBaseUsdOverrides?.[selectedCodeUpper] === "number" &&
+    Number.isFinite(currencyBaseUsdOverrides[selectedCodeUpper])
+      ? currencyBaseUsdOverrides[selectedCodeUpper]
+      : Number(node.price ?? 0);
   const discountedUsd = Math.max(0, Number((baseUsd * (1 - couponDiscount / 100)).toFixed(4)));
   const activeRate = getActiveRate(selected.code);
+  const fixedLocalBase = fixedLocalPrices?.[selectedCodeUpper];
+  const hasFixedLocal = typeof fixedLocalBase === "number" && Number.isFinite(fixedLocalBase);
+  const discountedLocalFixed = hasFixedLocal
+    ? Math.max(0, Number((fixedLocalBase * (1 - couponDiscount / 100)).toFixed(2)))
+    : null;
   const outOfStock = node.uses_stock_storage && (stockCount ?? 0) < 1;
 
   const handleCopy = async (label: string, text: string) => {
@@ -594,7 +608,9 @@ export function DirectCheckout({
           <div className="flex justify-between pt-2 text-base font-bold">
             <span>Total a Pagar</span>
             <span className="font-mono tabular-nums text-[var(--accent-yellow)]">
-              {formatFromUsd(discountedUsd)}
+              {discountedLocalFixed !== null
+                ? `${selected.symbol} ${new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(discountedLocalFixed)}`
+                : formatFromUsd(discountedUsd)}
             </span>
           </div>
         </div>

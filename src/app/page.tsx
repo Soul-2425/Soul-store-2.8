@@ -1,30 +1,25 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Dices, Layers, ShieldCheck, Zap } from "lucide-react";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getStoreBootstrapData } from "@/lib/data/store-bootstrap";
+import { getRootCatalogNodes, getStoreBootstrapData } from "@/lib/data/store-bootstrap";
 import { ActionButton } from "@/components/ui/action-button";
 import { PriceTag } from "@/components/catalog/price-tag";
 import { SoulVortex } from "@/components/home/soul-vortex";
 import { SoulMistOverlay } from "@/components/home/soul-mist-overlay";
 import { CategoryIcon, CategoryWaveArt } from "@/components/home/category-wave-art";
 
-export const dynamic = "force-dynamic";
+function isNextImageOptimizable(src: string): boolean {
+  return src.startsWith("/") || src.includes("kyannwxshqlrvuegkejr.supabase.co");
+}
 
 export default async function HomePage() {
-  const [bootstrap, supabase] = await Promise.all([
+  const [bootstrap, rootNodes] = await Promise.all([
     getStoreBootstrapData(),
-    createServerSupabaseClient(),
+    getRootCatalogNodes(),
   ]);
 
-  const { data: rootNodes } = await supabase
-    .from("catalog_nodes")
-    .select("*")
-    .is("parent_id", null)
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
-
   const settings = bootstrap.settings;
-  const activeCount = (rootNodes ?? []).length;
+  const activeCount = rootNodes.length;
 
   return (
     <main className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-14 px-4 py-8 sm:px-6 sm:py-12">
@@ -85,7 +80,7 @@ export default async function HomePage() {
           </span>
         </div>
 
-        {rootNodes && rootNodes.length > 0 ? (
+        {rootNodes.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {rootNodes.map((node, index) => (
               <Link
@@ -96,10 +91,13 @@ export default async function HomePage() {
                 {/* Arte fluido de ondas / imagen de fondo */}
                 <CategoryWaveArt name={node.name} index={index} />
                 {node.image && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={node.image}
                     alt={node.name}
+                    width={80}
+                    height={80}
+                    sizes="80px"
+                    unoptimized={!isNextImageOptimizable(node.image)}
                     className="pointer-events-none absolute right-5 top-5 h-20 w-20 rounded-2xl border border-[#FFB72B]/30 object-cover opacity-90 shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
                   />
                 )}

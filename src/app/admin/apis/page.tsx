@@ -19,14 +19,12 @@ import {
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { ActionButton } from "@/components/ui/action-button";
+import { CatalogLocationPicker } from "@/components/admin/catalog-location-picker";
 import type { Database } from "@/lib/types/database.types";
 
 type ProviderRow = Database["public"]["Tables"]["api_providers"]["Row"];
 type ProviderProdRow = Database["public"]["Tables"]["provider_products"]["Row"];
-type CatalogNodeOption = Pick<
-  Database["public"]["Tables"]["catalog_nodes"]["Row"],
-  "id" | "name" | "level_type" | "catalog_source"
->;
+type CatalogNodeRow = Database["public"]["Tables"]["catalog_nodes"]["Row"];
 
 interface HexzStatusResponse {
   connected: boolean;
@@ -87,7 +85,7 @@ function extractHexzAccountDisplay(account: Record<string, unknown> | null | und
 export default function AdminApisPage() {
   const [providers, setProviders] = useState<ProviderRow[]>([]);
   const [products, setProducts] = useState<ProviderProdRow[]>([]);
-  const [categories, setCategories] = useState<CatalogNodeOption[]>([]);
+  const [catalogNodes, setCatalogNodes] = useState<CatalogNodeRow[]>([]);
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
@@ -98,6 +96,7 @@ export default function AdminApisPage() {
   const [hexzStatus, setHexzStatus] = useState<HexzStatusResponse | null>(null);
   const [checkingHexz, setCheckingHexz] = useState(false);
   const [syncingProviderId, setSyncingProviderId] = useState<string | null>(null);
+  const [approvingIds, setApprovingIds] = useState<Set<string>>(() => new Set());
 
   // Filtros oficiales del catálogo del proveedor (game, section, in_stock, q) + aprobación
   const [searchTerm, setSearchTerm] = useState("");
@@ -121,14 +120,14 @@ export default function AdminApisPage() {
       supabase.from("provider_products").select("*").order("name", { ascending: true }).limit(500),
       supabase
         .from("catalog_nodes")
-        .select("id, name, level_type, catalog_source")
-        .eq("is_direct_to_info", false)
+        .select("*")
         .eq("is_active", true)
+        .order("sort_order", { ascending: true })
         .order("name", { ascending: true }),
     ]);
     if (p) setProviders(p);
     if (pp) setProducts(pp);
-    if (cats) setCategories(cats);
+    if (cats) setCatalogNodes(cats);
   }, []);
 
   const checkHexzConnection = useCallback(async (silent = false) => {
@@ -241,48 +240,114 @@ export default function AdminApisPage() {
   };
 
   const approveToCatalog = async (prod: ProviderProdRow) => {
-    const supabase = createClient();
-    const providerPrice = Number(prod.provider_cost);
-    const slug = `${prod.name
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 48)}-${Date.now().toString().slice(-4)}`;
-
-    const { data: node, error } = await supabase
-      .from("catalog_nodes")
-      .insert({
-        parent_id: targetParentId || null,
-        name: prod.name,
-        slug,
-        level_type: "INFO_FINAL",
-        catalog_source: "API",
-        is_direct_to_info: true,
-        price: providerPrice,
-        required_fields: prod.required_fields,
-        available_regions: prod.available_regions,
-        is_auto_fulfillment: true,
-        provider_id: prod.provider_id,
-        external_provider_sku: prod.external_product_id,
-        is_tested_in_sandbox: false,
-      })
-      .select("id")
-      .single();
-
-    if (error || !node) {
-      toast.error(error?.message ?? "No se pudo aprobar");
+    if (prod.is_approved_to_catalog || approvingIds.has(prod.id)) {
       return;
     }
 
-    await supabase
-      .from("provider_products")
-      .update({ is_approved_to_catalog: true, linked_catalog_node_id: node.id })
-      .eq("id", prod.id);
+    if (!targetParentId) {
+      toast.error(
+        "Selecciona o crea primero la Categoría (y subniveles opcionales) donde irá este producto."
+      );
+      return;
+    }
 
-    toast.success(`"${prod.name}" aprobado al catálogo. Edita su precio al cliente en Catálogo.`);
-    load();
+    setApprovingIds((prev) => new Set(prev).add(prod.id));
+    try {
+      const supabase = createClient();
+
+      // Anti-duplicados: verificar si este SKU del proveedor ya existe en catalog_nodes
+      const { data: existingNode } = await supabase
+        .from("catalog_nodes")
+        .select("id")
+        .eq("provider_id", prod.provider_id)
+        .eq("external_provider_sku", prod.external_product_id)
+        .maybeSingle();
+
+      if (existingNode) {
+        await supabase
+          .from("catalog_nodes")
+          .update({ parent_id: targetParentId })
+          .eq("id", existingNode.id);
+
+        await supabase
+          .from("provider_products")
+          .update({ is_approved_to_catalog: true, linked_catalog_node_id: existingNode.id })
+          .eq("id", prod.id);
+
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.id === prod.id
+              ? { ...p, is_approved_to_catalog: true, linked_catalog_node_id: existingNode.id }
+              : p
+          )
+        );
+        await fetch("/api/admin/cache/revalidate", { method: "POST" }).catch(() => {});
+        toast.info(`"${prod.name}" ya existía en el catálogo; se movió a la ubicación seleccionada.`);
+        return;
+      }
+
+      const providerPrice = Number(prod.provider_cost);
+      const slug = `${prod.name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 48)}-${Date.now().toString().slice(-4)}`;
+
+      const { data: node, error } = await supabase
+        .from("catalog_nodes")
+        .insert({
+          parent_id: targetParentId,
+          name: prod.name,
+          slug,
+          level_type: "INFO_FINAL",
+          catalog_source: "API",
+          is_direct_to_info: true,
+          price: providerPrice,
+          required_fields: prod.required_fields,
+          available_regions: prod.available_regions,
+          is_auto_fulfillment: true,
+          provider_id: prod.provider_id,
+          external_provider_sku: prod.external_product_id,
+          is_tested_in_sandbox: false,
+        })
+        .select("id")
+        .single();
+
+      if (error || !node) {
+        toast.error(error?.message ?? "No se pudo aprobar");
+        return;
+      }
+
+      await supabase
+        .from("catalog_nodes")
+        .update({ is_direct_to_info: false })
+        .eq("id", targetParentId)
+        .eq("is_direct_to_info", true);
+
+      await supabase
+        .from("provider_products")
+        .update({ is_approved_to_catalog: true, linked_catalog_node_id: node.id })
+        .eq("id", prod.id);
+
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === prod.id
+            ? { ...p, is_approved_to_catalog: true, linked_catalog_node_id: node.id }
+            : p
+        )
+      );
+
+      await fetch("/api/admin/cache/revalidate", { method: "POST" }).catch(() => {});
+      toast.success(`"${prod.name}" aprobado y ubicado en el catálogo.`);
+    } finally {
+      setApprovingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(prod.id);
+        return next;
+      });
+    }
   };
 
   const providerProducts = useMemo(() => {
@@ -709,32 +774,30 @@ export default function AdminApisPage() {
 
       {/* Productos Sincronizados de este Proveedor */}
       <section className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-3">
           <div>
             <h2 className="font-[var(--font-display)] text-xl font-bold">
               Catálogo de {selectedProvider.name} ({filteredProducts.length} /{" "}
               {providerProducts.length})
             </h2>
             <p className="text-xs text-[var(--ink-muted)]">
-              Elige la categoría destino y aprueba los productos; luego puedes editar el precio al
-              cliente en el Editor de Catálogo.
+              Elige o crea la Categoría, Subcategoría, Producto o Subproducto destino y aprueba los
+              productos; luego puedes ajustar el precio al cliente en Catálogo.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={targetParentId}
-              onChange={(e) => setTargetParentId(e.target.value)}
-              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-base)] px-3 py-1.5 text-xs"
-            >
-              <option value="">Categoría destino: Raíz (sin padre)</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  Dentro de: {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CatalogLocationPicker
+            nodes={catalogNodes}
+            value={targetParentId}
+            onChange={setTargetParentId}
+            onNodeCreated={(created) => setCatalogNodes((prev) => [...prev, created])}
+            onNodeRenamed={(updated) =>
+              setCatalogNodes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)))
+            }
+            allowRoot={false}
+            defaultSource="API"
+            itemLabel="Producto API a aprobar"
+          />
         </div>
 
         {/* Filtros oficiales del catálogo: game, section, in_stock, q y botón Filtrar */}
@@ -890,11 +953,15 @@ export default function AdminApisPage() {
                   </div>
                   <ActionButton
                     variant={prod.is_approved_to_catalog ? "hairline" : "tactile"}
-                    disabled={prod.is_approved_to_catalog}
+                    disabled={prod.is_approved_to_catalog || approvingIds.has(prod.id)}
                     className="text-xs"
                     onClick={() => approveToCatalog(prod)}
                   >
-                    {prod.is_approved_to_catalog ? "Aprobado" : "Aprobar para el Catálogo"}
+                    {approvingIds.has(prod.id)
+                      ? "Aprobando..."
+                      : prod.is_approved_to_catalog
+                        ? "Aprobado"
+                        : "Aprobar para el Catálogo"}
                   </ActionButton>
                 </div>
               );

@@ -1,14 +1,15 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
 import { safeEqual } from "@/lib/security/hmac";
 import { fetchBinanceP2POffers, normalizeP2PFilters } from "@/lib/binance/p2p";
 
 async function handleSync(request: Request) {
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = (process.env.CRON_SECRET || "").trim();
   const authHeader = request.headers.get("authorization") ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
 
-  if (cronSecret && (!token || !safeEqual(token, cronSecret))) {
+  if (!cronSecret || !token || !safeEqual(token, cronSecret)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
@@ -71,6 +72,8 @@ async function handleSync(request: Request) {
         .update({ exchange_rate_to_usd: mxnResult.finalPriceWithMargin })
         .eq("code", "MXN"),
     ]);
+
+    revalidateTag("store-public", { expire: 0 });
 
     return NextResponse.json({ ok: true, updated, vesResult, mxnResult });
   } catch (err) {

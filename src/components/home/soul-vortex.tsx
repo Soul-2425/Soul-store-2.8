@@ -12,7 +12,6 @@ function AiChipIcon() {
           <stop offset="100%" stopColor="#FF3B5C" />
         </linearGradient>
       </defs>
-      {/* Pines */}
       <path
         d="M10 3v3M14 3v3M18 3v3M10 22v3M14 22v3M18 22v3M3 10h3M3 14h3M3 18h3M22 10h3M22 14h3M22 18h3"
         stroke="url(#aiChipGrad)"
@@ -63,8 +62,8 @@ const BADGES = [
     id: "gaming",
     baseX: 22,
     baseY: 22,
-    ampX: 2.2,
-    ampY: 3.0,
+    ampPxX: 11,
+    ampPxY: 12,
     phase: 0,
     glow: "rgba(255, 90, 95, 0.35)",
     render: () => <Gamepad2 className="h-6 w-6 text-[#FF8C6B] drop-shadow-[0_0_8px_rgba(255,90,95,0.8)]" />,
@@ -73,8 +72,8 @@ const BADGES = [
     id: "streaming",
     baseX: 73,
     baseY: 16,
-    ampX: 2.0,
-    ampY: 2.8,
+    ampPxX: 10,
+    ampPxY: 11,
     phase: 1.4,
     glow: "rgba(255, 110, 90, 0.35)",
     render: () => <MonitorPlay className="h-6 w-6 text-[#FF7B6B] drop-shadow-[0_0_8px_rgba(255,90,95,0.75)]" />,
@@ -83,8 +82,8 @@ const BADGES = [
     id: "ticket",
     baseX: 84,
     baseY: 53,
-    ampX: 2.4,
-    ampY: 2.6,
+    ampPxX: 12,
+    ampPxY: 10,
     phase: 2.5,
     glow: "rgba(255, 183, 43, 0.35)",
     render: () => <Ticket className="h-6 w-6 text-[#FFD24D] drop-shadow-[0_0_8px_rgba(255,183,43,0.8)]" />,
@@ -93,8 +92,8 @@ const BADGES = [
     id: "ai",
     baseX: 69,
     baseY: 81,
-    ampX: 2.1,
-    ampY: 2.9,
+    ampPxX: 10,
+    ampPxY: 12,
     phase: 3.8,
     glow: "rgba(255, 183, 43, 0.32)",
     render: () => <AiChipIcon />,
@@ -103,8 +102,8 @@ const BADGES = [
     id: "floral",
     baseX: 11,
     baseY: 58,
-    ampX: 2.3,
-    ampY: 2.7,
+    ampPxX: 11,
+    ampPxY: 11,
     phase: 5.1,
     glow: "rgba(255, 45, 85, 0.35)",
     render: () => <OrganicFloralIcon />,
@@ -112,30 +111,68 @@ const BADGES = [
 ] as const;
 
 export function SoulVortex() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const badgeRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {
+    const container = containerRef.current;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !container) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     let rafId = 0;
+    let isRunning = false;
+    let isInViewport = true;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     const width = 560;
     const height = 430;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = width * dpr;
     canvas.height = height * dpr;
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const cx = width * 0.49;
     const cy = height * 0.51;
     const orbR = 88;
 
-    const embers = Array.from({ length: 46 }, (_, i) => ({
-      x: ((i * 73) % width),
-      y: ((i * 47) % height),
+    // Precalcular gradientes estáticos una sola vez (evita ~960 asignaciones GC por segundo)
+    const leftHaze = ctx.createRadialGradient(cx - 120, cy + 10, 10, cx - 120, cy + 10, 190);
+    leftHaze.addColorStop(0, "rgba(255, 45, 85, 0.22)");
+    leftHaze.addColorStop(1, "rgba(18, 13, 12, 0)");
+
+    const rightHaze = ctx.createRadialGradient(cx + 130, cy - 10, 10, cx + 130, cy - 10, 200);
+    rightHaze.addColorStop(0, "rgba(255, 183, 43, 0.20)");
+    rightHaze.addColorStop(1, "rgba(18, 13, 12, 0)");
+
+    const ribbonGrad = ctx.createLinearGradient(0, cy, width, cy);
+    ribbonGrad.addColorStop(0, "rgba(255, 45, 85, 0)");
+    ribbonGrad.addColorStop(0.18, "rgba(255, 55, 95, 0.20)");
+    ribbonGrad.addColorStop(0.45, "rgba(255, 115, 50, 0.16)");
+    ribbonGrad.addColorStop(0.78, "rgba(255, 195, 75, 0.22)");
+    ribbonGrad.addColorStop(1, "rgba(255, 210, 100, 0)");
+
+    const innerBg = ctx.createRadialGradient(cx, cy, 4, cx, cy, orbR);
+    innerBg.addColorStop(0, "rgba(255, 250, 232, 0.96)");
+    innerBg.addColorStop(0.24, "rgba(255, 185, 55, 0.78)");
+    innerBg.addColorStop(0.58, "rgba(235, 35, 70, 0.52)");
+    innerBg.addColorStop(1, "rgba(32, 10, 18, 0.72)");
+
+    const armG = ctx.createRadialGradient(cx, cy, 4, cx, cy, orbR);
+    armG.addColorStop(0, "rgba(255, 255, 240, 0.98)");
+    armG.addColorStop(0.45, "rgba(255, 145, 35, 0.72)");
+    armG.addColorStop(1, "rgba(255, 45, 85, 0)");
+
+    const rimGrad = ctx.createLinearGradient(cx - orbR, cy - orbR, cx + orbR, cy + orbR);
+    rimGrad.addColorStop(0, "rgba(255, 240, 210, 0.65)");
+    rimGrad.addColorStop(0.5, "rgba(255, 160, 60, 0.25)");
+    rimGrad.addColorStop(1, "rgba(255, 65, 95, 0.55)");
+
+    const embers = Array.from({ length: 40 }, (_, i) => ({
+      x: (i * 73) % width,
+      y: (i * 47) % height,
       size: 0.9 + (i % 3) * 0.85,
       speedY: 4 + (i % 5) * 2.5,
       phase: i * 0.85,
@@ -147,7 +184,13 @@ export function SoulVortex() {
       { rx: 148, ry: 60, tilt: 0.52, speed: -0.48, c1: "#FFB72B", c2: "#FF2D55", w: 2.2 },
       { rx: 136, ry: 50, tilt: 1.24, speed: 0.62, c1: "#FF5E7E", c2: "#FFA800", w: 1.9 },
       { rx: 122, ry: 46, tilt: -1.14, speed: -0.52, c1: "#FFD24D", c2: "#FF2D55", w: 1.6 },
-    ];
+    ].map((ring) => {
+      const grad = ctx.createLinearGradient(-ring.rx, 0, ring.rx, 0);
+      grad.addColorStop(0, ring.c1);
+      grad.addColorStop(0.5, ring.c2);
+      grad.addColorStop(1, ring.c1);
+      return { ...ring, grad };
+    });
 
     const drawRingHalf = (
       ring: (typeof rings)[number],
@@ -158,28 +201,20 @@ export function SoulVortex() {
       ctx.translate(cx, cy);
       ctx.rotate(ring.tilt + Math.sin(t * 0.3 + ring.tilt) * 0.06);
 
-      const grad = ctx.createLinearGradient(-ring.rx, 0, ring.rx, 0);
-      grad.addColorStop(0, ring.c1);
-      grad.addColorStop(0.5, ring.c2);
-      grad.addColorStop(1, ring.c1);
-
       const startA = front ? 0 : Math.PI;
       const endA = front ? Math.PI : Math.PI * 2;
 
-      // Halo sedoso de la órbita
       ctx.beginPath();
       ctx.ellipse(0, 0, ring.rx, ring.ry, 0, startA, endA);
-      ctx.strokeStyle = grad;
+      ctx.strokeStyle = ring.grad;
       ctx.globalAlpha = front ? 0.24 : 0.12;
       ctx.lineWidth = ring.w * 4.2;
       ctx.stroke();
 
-      // Filamento principal
       ctx.globalAlpha = front ? 0.92 : 0.42;
       ctx.lineWidth = ring.w;
       ctx.stroke();
 
-      // Destello deslizándose por la órbita
       const eAngle = ((t * ring.speed * 1.8) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
       const isFrontDot = eAngle >= 0 && eAngle <= Math.PI;
       if (isFrontDot === front) {
@@ -198,38 +233,23 @@ export function SoulVortex() {
       ctx.restore();
     };
 
-    const render = (timeMs: number) => {
+    const drawFrame = (timeMs: number) => {
       const t = timeMs * 0.001;
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Bruma nebulosa cálida (nebula haze) + cintas sedosas horizontales (rojo izquierda -> oro derecha)
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
-      const leftHaze = ctx.createRadialGradient(cx - 120, cy + 10, 10, cx - 120, cy + 10, 190);
-      leftHaze.addColorStop(0, "rgba(255, 45, 85, 0.22)");
-      leftHaze.addColorStop(1, "rgba(18, 13, 12, 0)");
       ctx.fillStyle = leftHaze;
       ctx.fillRect(0, 0, width, height);
 
-      const rightHaze = ctx.createRadialGradient(cx + 130, cy - 10, 10, cx + 130, cy - 10, 200);
-      rightHaze.addColorStop(0, "rgba(255, 183, 43, 0.20)");
-      rightHaze.addColorStop(1, "rgba(18, 13, 12, 0)");
       ctx.fillStyle = rightHaze;
       ctx.fillRect(0, 0, width, height);
 
-      // Silky flowing energy ribbons (4 capas sedosas + filamentos finos)
       for (let layer = 0; layer < 5; layer++) {
         const yOff = (layer - 2) * 14;
-        const ribbonGrad = ctx.createLinearGradient(0, cy, width, cy);
-        ribbonGrad.addColorStop(0, "rgba(255, 45, 85, 0)");
-        ribbonGrad.addColorStop(0.18, "rgba(255, 55, 95, 0.20)");
-        ribbonGrad.addColorStop(0.45, "rgba(255, 115, 50, 0.16)");
-        ribbonGrad.addColorStop(0.78, "rgba(255, 195, 75, 0.22)");
-        ribbonGrad.addColorStop(1, "rgba(255, 210, 100, 0)");
-
         ctx.beginPath();
-        for (let x = 0; x <= width; x += 10) {
+        for (let x = 0; x <= width; x += 12) {
           const wave =
             Math.sin(x * 0.013 + t * (0.75 + layer * 0.12) + layer * 0.9) * (24 + layer * 5) +
             Math.cos(x * 0.022 - t * 0.55 + layer) * 9;
@@ -243,32 +263,23 @@ export function SoulVortex() {
         ctx.stroke();
       }
 
-      // 2. Mitad trasera de los anillos orbitales (detrás de la esfera)
       for (const ring of rings) {
         drawRingHalf(ring, t, false);
       }
 
-      // 3. Esfera Central: Orbe de cristal con galaxia girando dentro
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, orbR, 0, Math.PI * 2);
       ctx.clip();
 
-      // Fondo interior profundo del orbe
-      const innerBg = ctx.createRadialGradient(cx, cy, 4, cx, cy, orbR);
-      innerBg.addColorStop(0, "rgba(255, 250, 232, 0.96)");
-      innerBg.addColorStop(0.24, "rgba(255, 185, 55, 0.78)");
-      innerBg.addColorStop(0.58, "rgba(235, 35, 70, 0.52)");
-      innerBg.addColorStop(1, "rgba(32, 10, 18, 0.72)");
       ctx.fillStyle = innerBg;
       ctx.fillRect(cx - orbR, cy - orbR, orbR * 2, orbR * 2);
 
-      // Galaxia interna giratoria (4 brazos espirales)
       for (let arm = 0; arm < 4; arm++) {
         ctx.beginPath();
         const baseA = t * 1.1 + (arm * Math.PI * 2) / 4;
-        for (let s = 0; s <= 40; s++) {
-          const frac = s / 40;
+        for (let s = 0; s <= 36; s++) {
+          const frac = s / 36;
           const r = 4 + frac * (orbR - 4);
           const a = baseA + frac * 4.5;
           const px = cx + Math.cos(a) * r;
@@ -276,28 +287,18 @@ export function SoulVortex() {
           if (s === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
-        const armG = ctx.createRadialGradient(cx, cy, 4, cx, cy, orbR);
-        armG.addColorStop(0, "rgba(255, 255, 240, 0.98)");
-        armG.addColorStop(0.45, "rgba(255, 145, 35, 0.72)");
-        armG.addColorStop(1, "rgba(255, 45, 85, 0)");
         ctx.strokeStyle = armG;
         ctx.lineWidth = 4.2;
         ctx.stroke();
       }
       ctx.restore();
 
-      // Reflejos especulares suaves de la esfera de cristal (borde + luna superior-izquierda)
       ctx.beginPath();
       ctx.arc(cx, cy, orbR, 0, Math.PI * 2);
-      const rimGrad = ctx.createLinearGradient(cx - orbR, cy - orbR, cx + orbR, cy + orbR);
-      rimGrad.addColorStop(0, "rgba(255, 240, 210, 0.65)");
-      rimGrad.addColorStop(0.5, "rgba(255, 160, 60, 0.25)");
-      rimGrad.addColorStop(1, "rgba(255, 65, 95, 0.55)");
       ctx.strokeStyle = rimGrad;
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Brillo especular curvo arriba-izquierda
       ctx.beginPath();
       ctx.arc(cx, cy, orbR - 7, Math.PI * 1.08, Math.PI * 1.48);
       ctx.strokeStyle = "rgba(255, 250, 235, 0.45)";
@@ -305,12 +306,10 @@ export function SoulVortex() {
       ctx.lineCap = "round";
       ctx.stroke();
 
-      // 4. Mitad delantera de los anillos orbitales (abrazando el frente de la esfera)
       for (const ring of rings) {
         drawRingHalf(ring, t, true);
       }
 
-      // Núcleo blanco cálido incandescente
       const pulse = 1 + Math.sin(t * 2.8) * 0.08;
       const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 32 * pulse);
       core.addColorStop(0, "rgba(255, 255, 248, 1)");
@@ -322,7 +321,6 @@ export function SoulVortex() {
       ctx.arc(cx, cy, 32 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
-      // 5. Micro-partículas luminosas dispersas
       for (const p of embers) {
         const py = ((p.y - t * p.speedY) % height + height) % height;
         const px = p.x + Math.sin(t * 0.8 + p.phase) * 10;
@@ -335,31 +333,66 @@ export function SoulVortex() {
       }
       ctx.restore();
 
-      // 6. Flotación suave orgánica de los 5 badges en sus posiciones exactas
+      // Animar badges exclusivamente en GPU (translate3d) sin mutar left/top (0 reflows)
       BADGES.forEach((b, idx) => {
         const el = badgeRefs.current[idx];
         if (!el) return;
-        const x = b.baseX + Math.cos(t * 0.75 + b.phase) * b.ampX;
-        const y = b.baseY + Math.sin(t * 1.05 + b.phase) * b.ampY;
-        el.style.left = `${x}%`;
-        el.style.top = `${y}%`;
+        const dx = Math.cos(t * 0.75 + b.phase) * b.ampPxX;
+        const dy = Math.sin(t * 1.05 + b.phase) * b.ampPxY;
+        el.style.transform = `translate3d(calc(-50% + ${dx.toFixed(2)}px), calc(-50% + ${dy.toFixed(2)}px), 0)`;
       });
-
-      rafId = window.requestAnimationFrame(render);
     };
 
-    rafId = window.requestAnimationFrame(render);
-    return () => window.cancelAnimationFrame(rafId);
+    const loop = (timeMs: number) => {
+      if (!isRunning) return;
+      drawFrame(timeMs);
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    const updateRunState = () => {
+      const shouldRun = !prefersReducedMotion && isInViewport && !document.hidden;
+      if (shouldRun && !isRunning) {
+        isRunning = true;
+        rafId = window.requestAnimationFrame(loop);
+      } else if (!shouldRun && isRunning) {
+        isRunning = false;
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+
+    if (prefersReducedMotion) {
+      drawFrame(0);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isInViewport = entries[0]?.isIntersecting ?? true;
+        updateRunState();
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(container);
+    document.addEventListener("visibilitychange", updateRunState);
+
+    updateRunState();
+
+    return () => {
+      isRunning = false;
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", updateRunState);
+    };
   }, []);
 
   return (
     <div
+      ref={containerRef}
       aria-hidden="true"
       className="relative mx-auto flex h-[340px] w-full max-w-[560px] items-center justify-center sm:h-[430px]"
     >
       <canvas ref={canvasRef} className="h-full w-full object-contain" />
 
-      {/* 5 Badges Glassmorphism (rounded-2xl) con posiciones fieles a la referencia */}
       {BADGES.map((b, idx) => (
         <div
           key={b.id}
@@ -369,10 +402,10 @@ export function SoulVortex() {
           style={{
             left: `${b.baseX}%`,
             top: `${b.baseY}%`,
-            transform: "translate(-50%, -50%)",
+            transform: "translate3d(-50%, -50%, 0)",
             boxShadow: `0 0 26px ${b.glow}, inset 0 1px 0 rgba(255,255,255,0.28)`,
           }}
-          className="pointer-events-none absolute z-20 flex h-13 w-13 items-center justify-center rounded-2xl border border-white/25 bg-[rgba(22,16,18,0.56)] backdrop-blur-md sm:h-15 sm:w-15"
+          className="pointer-events-none absolute z-20 flex h-13 w-13 items-center justify-center rounded-2xl border border-white/25 bg-[rgba(22,16,18,0.72)] backdrop-blur-sm will-change-transform sm:h-15 sm:w-15"
         >
           {b.render()}
         </div>

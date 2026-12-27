@@ -368,8 +368,6 @@ export class HexzRecargasProviderAdapter implements ProviderAdapter {
           hexzOrderId: data.order?.id,
           hexzStatus: status,
           playerName: data.order?.player_name,
-          totalAmountUsd: data.order?.total_amount,
-          remainingBalanceUsd: data.balance?.available_balance,
           requestId: data.request_id,
           timestamp: new Date().toISOString(),
         },

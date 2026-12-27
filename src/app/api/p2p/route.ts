@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
@@ -92,6 +93,8 @@ export async function PATCH(request: Request) {
     metadata: patch,
   });
 
+  revalidateTag("store-public", { expire: 0 });
+
   return NextResponse.json({ ok: true, config: data });
 }
 
@@ -154,6 +157,8 @@ export async function POST(request: Request) {
           .update({ exchange_rate_to_usd: mxnResult.finalPriceWithMargin })
           .eq("code", "MXN"),
       ]);
+
+      revalidateTag("store-public", { expire: 0 });
     }
 
     return NextResponse.json({

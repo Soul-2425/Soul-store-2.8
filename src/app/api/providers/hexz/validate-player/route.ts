@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { enforceRateLimit } from "@/lib/security/auth-guard";
+import { enforceRateLimit, getClientIp } from "@/lib/security/auth-guard";
 import { HexzApiError, validateHexzPlayer } from "@/lib/adapters/hexz-recargas";
 
 export async function POST(request: Request) {
   try {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ip = getClientIp(request);
     const allowed = await enforceRateLimit(`hexz:validate-player:${ip}`, 20, 60);
     if (!allowed) {
       return NextResponse.json(

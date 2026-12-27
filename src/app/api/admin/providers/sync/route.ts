@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -82,6 +83,8 @@ export async function POST(request: Request) {
         liveMode: isLiveProviderApisEnabled(),
       },
     });
+
+    revalidateTag("catalog-public", { expire: 0 });
 
     return NextResponse.json({
       ok: true,

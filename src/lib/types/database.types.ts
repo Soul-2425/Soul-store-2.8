@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"catalog_nodes": {
                   Row: {
-                    "after_content": string | null,"available_regions": (string)[] | null,"catalog_source": string,"created_at": string,"external_provider_sku": string | null,"id": string,"image": string | null,"is_active": boolean,"is_auto_fulfillment": boolean,"is_direct_to_info": boolean,"is_tested_in_sandbox": boolean,"level_type": string,"name": string,"og_image": string | null,"parent_id": string | null,"price": number | null,"provider_id": string | null,"required_fields": Json | null,"reseller_price": number | null,"seo_description": string | null,"seo_keywords": string | null,"seo_title": string | null,"service_instructions": string | null,"slug": string,"sort_order": number,"tier_prices_usd": Json | null,"updated_at": string,"uses_stock_storage": boolean
+                    "after_content": string | null,"available_regions": (string)[] | null,"catalog_source": string,"created_at": string,"external_provider_sku": string | null,"id": string,"image": string | null,"is_active": boolean,"is_auto_fulfillment": boolean,"is_direct_to_info": boolean,"is_tested_in_sandbox": boolean,"level_type": string,"name": string,"og_image": string | null,"parent_id": string | null,"price": number | null,"provider_id": string | null,"required_fields": Json | null,"reseller_price": number | null,"seo_description": string | null,"seo_keywords": string | null,"seo_title": string | null,"service_instructions": string | null,"slug": string,"sort_order": number,"tier_prices_usd": Json | null,"updated_at": string,"uses_stock_storage": boolean,"warning_enabled": boolean,"warning_message": string | null,"warning_title": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "after_content"?: string | null,"available_regions"?: (string)[] | null,"catalog_source"?: string,"created_at"?: string,"external_provider_sku"?: string | null,"id"?: string,"image"?: string | null,"is_active"?: boolean,"is_auto_fulfillment"?: boolean,"is_direct_to_info"?: boolean,"is_tested_in_sandbox"?: boolean,"level_type": string,"name": string,"og_image"?: string | null,"parent_id"?: string | null,"price"?: number | null,"provider_id"?: string | null,"required_fields"?: Json | null,"reseller_price"?: number | null,"seo_description"?: string | null,"seo_keywords"?: string | null,"seo_title"?: string | null,"service_instructions"?: string | null,"slug": string,"sort_order"?: number,"tier_prices_usd"?: Json | null,"updated_at"?: string,"uses_stock_storage"?: boolean
+                    "after_content"?: string | null,"available_regions"?: (string)[] | null,"catalog_source"?: string,"created_at"?: string,"external_provider_sku"?: string | null,"id"?: string,"image"?: string | null,"is_active"?: boolean,"is_auto_fulfillment"?: boolean,"is_direct_to_info"?: boolean,"is_tested_in_sandbox"?: boolean,"level_type": string,"name": string,"og_image"?: string | null,"parent_id"?: string | null,"price"?: number | null,"provider_id"?: string | null,"required_fields"?: Json | null,"reseller_price"?: number | null,"seo_description"?: string | null,"seo_keywords"?: string | null,"seo_title"?: string | null,"service_instructions"?: string | null,"slug": string,"sort_order"?: number,"tier_prices_usd"?: Json | null,"updated_at"?: string,"uses_stock_storage"?: boolean,"warning_enabled"?: boolean,"warning_message"?: string | null,"warning_title"?: string | null
                   }
                   Update: {
-                    "after_content"?: string | null,"available_regions"?: (string)[] | null,"catalog_source"?: string,"created_at"?: string,"external_provider_sku"?: string | null,"id"?: string,"image"?: string | null,"is_active"?: boolean,"is_auto_fulfillment"?: boolean,"is_direct_to_info"?: boolean,"is_tested_in_sandbox"?: boolean,"level_type"?: string,"name"?: string,"og_image"?: string | null,"parent_id"?: string | null,"price"?: number | null,"provider_id"?: string | null,"required_fields"?: Json | null,"reseller_price"?: number | null,"seo_description"?: string | null,"seo_keywords"?: string | null,"seo_title"?: string | null,"service_instructions"?: string | null,"slug"?: string,"sort_order"?: number,"tier_prices_usd"?: Json | null,"updated_at"?: string,"uses_stock_storage"?: boolean
+                    "after_content"?: string | null,"available_regions"?: (string)[] | null,"catalog_source"?: string,"created_at"?: string,"external_provider_sku"?: string | null,"id"?: string,"image"?: string | null,"is_active"?: boolean,"is_auto_fulfillment"?: boolean,"is_direct_to_info"?: boolean,"is_tested_in_sandbox"?: boolean,"level_type"?: string,"name"?: string,"og_image"?: string | null,"parent_id"?: string | null,"price"?: number | null,"provider_id"?: string | null,"required_fields"?: Json | null,"reseller_price"?: number | null,"seo_description"?: string | null,"seo_keywords"?: string | null,"seo_title"?: string | null,"service_instructions"?: string | null,"slug"?: string,"sort_order"?: number,"tier_prices_usd"?: Json | null,"updated_at"?: string,"uses_stock_storage"?: boolean,"warning_enabled"?: boolean,"warning_message"?: string | null,"warning_title"?: string | null
                   }
                   Relationships: [
                     {
@@ -649,14 +649,14 @@ isOneToOne: false
                   ]
                 },"tier_price_rules": {
                   Row: {
-                    "catalog_node_id": string,"id": string,"price_usd": number,"target_grade": string,"target_role": string,"updated_at": string,"updated_by_admin_id": string
+                    "catalog_node_id": string,"currency_code": string,"id": string,"is_fixed_local": boolean,"percent_delta": number | null,"price_usd": number,"pricing_mode": string,"target_grade": string,"target_role": string,"updated_at": string,"updated_by_admin_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "catalog_node_id": string,"id"?: string,"price_usd": number,"target_grade": string,"target_role": string,"updated_at"?: string,"updated_by_admin_id": string
+                    "catalog_node_id": string,"currency_code"?: string,"id"?: string,"is_fixed_local"?: boolean,"percent_delta"?: number | null,"price_usd": number,"pricing_mode"?: string,"target_grade": string,"target_role": string,"updated_at"?: string,"updated_by_admin_id": string
                   }
                   Update: {
-                    "catalog_node_id"?: string,"id"?: string,"price_usd"?: number,"target_grade"?: string,"target_role"?: string,"updated_at"?: string,"updated_by_admin_id"?: string
+                    "catalog_node_id"?: string,"currency_code"?: string,"id"?: string,"is_fixed_local"?: boolean,"percent_delta"?: number | null,"price_usd"?: number,"pricing_mode"?: string,"target_grade"?: string,"target_role"?: string,"updated_at"?: string,"updated_by_admin_id"?: string
                   }
                   Relationships: [
                     {
@@ -775,6 +775,9 @@ isOneToOne: false
                            },
 "check_rate_limit":
 { Args: { "p_key": string,"p_max_hits": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"consume_coupon_use":
+{ Args: { "p_coupon_id": string }; Returns: boolean
                            },
 "comprar_boleto_rifa":
 { Args: { "p_numero_boleto": number,"p_rifa_id": string }; Returns: Json

@@ -7,11 +7,11 @@ import {
   Award,
   Bell,
   Dices,
-  Flame,
   Headphones,
   LogOut,
   Menu,
   Shield,
+  Store,
   User,
   Users,
   Wallet,
@@ -23,35 +23,14 @@ import { ActionButton } from "@/components/ui/action-button";
 import { centsToSb } from "@/lib/casino/format";
 import type { StoreBootstrapData } from "@/lib/data/store-bootstrap";
 
-function SoulFlameLogo() {
-  return (
-    <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0 drop-shadow-[0_0_12px_rgba(255,45,85,0.55)]" aria-hidden="true">
-      <defs>
-        <linearGradient id="soulFlameGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFD24D" />
-          <stop offset="48%" stopColor="#FF7A00" />
-          <stop offset="100%" stopColor="#FF2D55" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M21.5 4C18 11 11 14.5 11 23.2C11 29.8 15.6 35 21.8 35C27.9 35 32 30.1 32 23.8C32 18.4 28.8 14.2 26.2 11.4C26.4 14.8 24.4 17.1 22.8 18C23.8 13.5 23.4 8.2 21.5 4Z"
-        fill="url(#soulFlameGrad)"
-      />
-      <path
-        d="M20.6 18.5C18.2 21.3 16.5 23.4 16.5 26.4C16.5 29.5 18.6 31.8 21.4 31.8C24.2 31.8 26.1 29.6 26.1 26.7C26.1 24 24.6 21.9 22.8 20.4C22.6 22.2 21.6 23.2 20.7 23.6C21.1 21.9 21.1 20 20.6 18.5Z"
-        fill="#FFF6E5"
-        opacity="0.88"
-      />
-    </svg>
-  );
-}
-
 export function StoreHeader({
   brandName,
+  logoUrl,
   user,
   casinoPublico,
 }: {
   brandName: string;
+  logoUrl?: string | null;
   user: StoreBootstrapData["user"];
   casinoPublico: boolean;
 }) {
@@ -100,7 +79,7 @@ export function StoreHeader({
   };
 
   const navItems = [
-    { href: "/", label: "Tienda", icon: Flame },
+    { href: "/", label: "Tienda", icon: Store },
     ...(showCasinoLink
       ? [
           {
@@ -127,7 +106,14 @@ export function StoreHeader({
 
         {/* Logo Izquierda */}
         <Link href="/" className="flex items-center gap-2.5">
-          <SoulFlameLogo />
+          {logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logoUrl}
+              alt={brandName}
+              className="h-9 w-auto max-w-[140px] shrink-0 rounded-lg object-contain"
+            />
+          )}
           <div className="leading-tight">
             <span className="block font-[var(--font-sans)] text-[15px] font-bold tracking-tight text-white">
               {brandName}
