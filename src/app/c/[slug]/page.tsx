@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createAdminSupabaseClient, hasAdminServiceRole } from "@/lib/supabase/admin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { PricingGrade, PricingRole } from "@/lib/pricing/engine";
 import {
   getActivePaymentMethods,
@@ -58,9 +59,10 @@ export default async function CatalogNodePage({
   let stockCount: number | null = null;
   let tierRules: TierRule[] = [];
 
+  const targetIds = showDirectCheckout ? [node.id] : [node.id, ...children.map((c) => c.id)];
+
   if (hasAdminServiceRole()) {
     const admin = createAdminSupabaseClient();
-    const targetIds = showDirectCheckout ? [node.id] : [node.id, ...children.map((c) => c.id)];
 
     const [stockRes, rulesRes] = await Promise.all([
       node.uses_stock_storage
@@ -86,6 +88,18 @@ export default async function CatalogNodePage({
       stockCount = stockRes.count ?? 0;
     }
     tierRules = rulesRes.data ?? [];
+  } else if (user && targetIds.length > 0) {
+    // Respaldo con sesión autenticada si SUPABASE_SERVICE_ROLE_KEY no está configurada
+    const supabase = await createServerSupabaseClient();
+    const { data: fallbackRules } = isStaff
+      ? await supabase.from("tier_price_rules").select("*").in("catalog_node_id", targetIds)
+      : await supabase
+          .from("tier_price_rules")
+          .select("*")
+          .in("catalog_node_id", targetIds)
+          .eq("target_role", initialRole)
+          .eq("target_grade", initialGrade);
+    tierRules = fallbackRules ?? [];
   }
 
   return (

@@ -26,8 +26,11 @@ export function resolveUnitPriceUsd(params: {
 }): number {
   const { node, role, grade, tierRule } = params;
 
-  if (tierRule && typeof tierRule.price_usd === "number" && tierRule.price_usd >= 0) {
-    return Number(tierRule.price_usd);
+  if (tierRule && tierRule.price_usd !== null && tierRule.price_usd !== undefined) {
+    const parsed = Number(tierRule.price_usd);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      return parsed;
+    }
   }
 
   const tierMap = node.tier_prices_usd as Record<string, Record<string, number>> | null;

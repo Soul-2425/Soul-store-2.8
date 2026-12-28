@@ -61,7 +61,12 @@ function resolvePricingMapsForNodes(
     }
   }
 
-  return { priceUsdById, fixedLocalById, p2pUsdOverrideById };
+  return {
+    priceUsdById,
+    fixedLocalById,
+    p2pUsdOverrideById,
+    matchedRulesCount: filtered.length,
+  };
 }
 
 export function CatalogViewClient({
@@ -103,7 +108,7 @@ export function CatalogViewClient({
   const activeRole = isStaff ? previewRole : initialRole;
   const activeGrade = isStaff ? previewGrade : initialGrade;
 
-  const { priceUsdById, fixedLocalById, p2pUsdOverrideById } = useMemo(() => {
+  const { priceUsdById, fixedLocalById, p2pUsdOverrideById, matchedRulesCount } = useMemo(() => {
     const targets = showDirectCheckout ? [node] : [node, ...childrenNodes];
     return resolvePricingMapsForNodes(targets, tierRules, activeRole, activeGrade);
   }, [node, childrenNodes, showDirectCheckout, tierRules, activeRole, activeGrade]);
@@ -157,12 +162,22 @@ export function CatalogViewClient({
 
       {/* Indicador discreto solo si el admin está simulando otro rango desde el menú de perfil */}
       {isStaff && isCustomPreview && (
-        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--accent-yellow)]/45 bg-[var(--accent-yellow)]/10 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-[var(--accent-yellow)]">
+        <div className="inline-flex w-fit flex-wrap items-center gap-2 rounded-full border border-[var(--accent-yellow)]/45 bg-[var(--accent-yellow)]/10 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-[var(--accent-yellow)]">
           <Eye className="h-3.5 w-3.5 shrink-0" />
           <span>
             Vista previa: {previewRole === "RESELLER" ? "Revendedor" : "Cliente"} ·{" "}
             {previewGrade}
           </span>
+          {matchedRulesCount === 0 ? (
+            <span className="font-normal text-[var(--ink-muted)]">
+              (sin tarifas guardadas aquí; mostrando precio base)
+            </span>
+          ) : (
+            <span className="font-normal text-[var(--ink-bone)] tabular-nums">
+              ({matchedRulesCount} regla{matchedRulesCount === 1 ? "" : "s"} aplicada
+              {matchedRulesCount === 1 ? "" : "s"})
+            </span>
+          )}
         </div>
       )}
 
