@@ -7,9 +7,11 @@ import {
   Award,
   Bell,
   Dices,
+  Eye,
   Headphones,
   LogOut,
   Menu,
+  RotateCcw,
   Shield,
   Store,
   User,
@@ -18,6 +20,12 @@ import {
   X,
 } from "lucide-react";
 import { useCurrency } from "@/lib/context/currency-context";
+import {
+  PREVIEW_GRADES,
+  PREVIEW_ROLES,
+  useAdminPricePreview,
+} from "@/lib/context/admin-price-preview-context";
+import type { PricingGrade, PricingRole } from "@/lib/pricing/engine";
 import { createClient } from "@/lib/supabase/client";
 import { ActionButton } from "@/components/ui/action-button";
 import { centsToSb } from "@/lib/casino/format";
@@ -37,6 +45,14 @@ export function StoreHeader({
   const pathname = usePathname();
   const router = useRouter();
   const { currencies, selected, selectCurrency } = useCurrency();
+  const {
+    previewRole,
+    previewGrade,
+    isCustomPreview,
+    setPreviewRole,
+    setPreviewGrade,
+    resetPreview,
+  } = useAdminPricePreview();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -169,13 +185,19 @@ export function StoreHeader({
                 aria-label="Abrir menú de perfil"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-transform duration-150 ease-[var(--ease-press)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFB72B] active:scale-95 ${
+                className={`relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-transform duration-150 ease-[var(--ease-press)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFB72B] active:scale-95 ${
                   menuOpen
                     ? "border-[#FFD24D] bg-[linear-gradient(135deg,#FF2D55,#FFA800)] text-white shadow-[0_0_16px_rgba(255,183,43,0.45)]"
                     : "border-[#FFB72B]/55 bg-[rgba(255,183,43,0.08)] text-[#FFD24D] hover:border-[#FFD24D] hover:shadow-[0_0_14px_rgba(255,183,43,0.3)]"
                 }`}
               >
                 <User className="h-4 w-4" />
+                {isStaff && isCustomPreview && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-[#0a0a0c] bg-[#FFB72B]"
+                  />
+                )}
               </button>
 
               {menuOpen && (
@@ -198,6 +220,53 @@ export function StoreHeader({
                         {user.baseRole} · {user.tierGrade}
                       </span>
                     </div>
+
+                    {isStaff && (
+                      <div className="space-y-2 rounded-2xl border border-[#FFB72B]/35 bg-[#FFB72B]/[0.06] p-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#FFD24D]">
+                            <Eye className="h-3 w-3 shrink-0" />
+                            <span>Ver precios como</span>
+                          </span>
+                          {isCustomPreview && (
+                            <button
+                              type="button"
+                              onClick={resetPreview}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#FFB72B] hover:bg-white/10 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFB72B]"
+                            >
+                              <RotateCcw className="h-2.5 w-2.5" />
+                              <span>Reset</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <select
+                            aria-label="Simular rol de precios"
+                            value={previewRole}
+                            onChange={(e) => setPreviewRole(e.target.value as PricingRole)}
+                            className="h-8 w-full cursor-pointer rounded-full border border-white/15 bg-[#121216] px-2.5 font-mono text-[11px] font-semibold text-white hover:border-[#FFB72B]/60 focus:border-[#FFB72B] focus:outline-none"
+                          >
+                            {PREVIEW_ROLES.map((r) => (
+                              <option key={r.code} value={r.code} className="bg-[#121216] text-white">
+                                {r.label}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            aria-label="Simular grado de precios"
+                            value={previewGrade}
+                            onChange={(e) => setPreviewGrade(e.target.value as PricingGrade)}
+                            className="h-8 w-full cursor-pointer rounded-full border border-[#FFB72B]/40 bg-[#121216] px-2.5 font-mono text-[11px] font-semibold text-[#FFD24D] hover:border-[#FFD24D] focus:border-[#FFD24D] focus:outline-none"
+                          >
+                            {PREVIEW_GRADES.map((g) => (
+                              <option key={g.code} value={g.code} className="bg-[#121216] text-white">
+                                {g.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
                       <div className="rounded-2xl border border-white/10 bg-black/40 px-2.5 py-2">

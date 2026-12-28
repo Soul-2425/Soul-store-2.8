@@ -3,6 +3,8 @@ import { JetBrains_Mono, Playfair_Display, Plus_Jakarta_Sans } from "next/font/g
 import { Toaster } from "sonner";
 import { getPublicStoreBootstrap, getStoreBootstrapData } from "@/lib/data/store-bootstrap";
 import { CurrencyProvider } from "@/lib/context/currency-context";
+import { AdminPricePreviewProvider } from "@/lib/context/admin-price-preview-context";
+import type { PricingGrade, PricingRole } from "@/lib/pricing/engine";
 import { StoreHeader } from "@/components/layout/store-header";
 import { StoreFooter } from "@/components/layout/store-footer";
 import { PushPermissionPrompt } from "@/components/whatsapp/push-permission-prompt";
@@ -59,6 +61,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const bootstrap = await getStoreBootstrapData();
   const brandName = bootstrap.settings?.brand_name || "Soul Store v2.8";
+  const isStaff = Boolean(
+    bootstrap.user && ["SUPER_ADMIN", "MODERATOR"].includes(bootstrap.user.baseRole)
+  );
+  const initialRole: PricingRole =
+    bootstrap.user?.baseRole === "RESELLER" ? "RESELLER" : "CUSTOMER";
+  const initialGrade: PricingGrade =
+    (bootstrap.user?.tierGrade as PricingGrade) ?? "GRADE_4";
 
   return (
     <html
@@ -77,16 +86,22 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
 
         <CurrencyProvider currencies={bootstrap.currencies} p2p={bootstrap.p2p}>
-          <StoreHeader
-            brandName={brandName}
-            logoUrl={bootstrap.settings?.logo_key ?? null}
-            user={bootstrap.user}
-            casinoPublico={bootstrap.casinoPublico}
-          />
-          <div className="flex-1 flex flex-col">{children}</div>
-          <StoreFooter brandName={brandName} socialLinks={bootstrap.socialLinks} />
-          <PushPermissionPrompt isLoggedIn={Boolean(bootstrap.user)} />
-          <Toaster theme="dark" position="bottom-right" richColors />
+          <AdminPricePreviewProvider
+            isStaff={isStaff}
+            initialRole={initialRole}
+            initialGrade={initialGrade}
+          >
+            <StoreHeader
+              brandName={brandName}
+              logoUrl={bootstrap.settings?.logo_key ?? null}
+              user={bootstrap.user}
+              casinoPublico={bootstrap.casinoPublico}
+            />
+            <div className="flex-1 flex flex-col">{children}</div>
+            <StoreFooter brandName={brandName} socialLinks={bootstrap.socialLinks} />
+            <PushPermissionPrompt isLoggedIn={Boolean(bootstrap.user)} />
+            <Toaster theme="dark" position="bottom-right" richColors />
+          </AdminPricePreviewProvider>
         </CurrencyProvider>
       </body>
     </html>

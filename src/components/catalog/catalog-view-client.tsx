@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Eye, Loader2, Zap } from "lucide-react";
 import { PriceTag } from "@/components/catalog/price-tag";
 import { DirectCheckout } from "@/components/catalog/direct-checkout";
+import { useAdminPricePreview } from "@/lib/context/admin-price-preview-context";
 import { resolveUnitPriceUsd, type PricingGrade, type PricingRole } from "@/lib/pricing/engine";
 import type { Database } from "@/lib/types/database.types";
 
@@ -13,19 +14,6 @@ type CatalogNode = Database["public"]["Tables"]["catalog_nodes"]["Row"];
 type TierRule = Database["public"]["Tables"]["tier_price_rules"]["Row"];
 type PaymentMethod = Database["public"]["Tables"]["payment_methods"]["Row"];
 type CurrencyRow = Database["public"]["Tables"]["currencies"]["Row"];
-
-const ROLES: Array<{ code: PricingRole; label: string }> = [
-  { code: "CUSTOMER", label: "Cliente (CUSTOMER)" },
-  { code: "RESELLER", label: "Revendedor (RESELLER)" },
-];
-
-const GRADES: Array<{ code: PricingGrade; label: string }> = [
-  { code: "GRADE_4", label: "Grado 4" },
-  { code: "GRADE_3", label: "Grado 3" },
-  { code: "GRADE_2", label: "Grado 2" },
-  { code: "GRADE_1", label: "Grado 1" },
-  { code: "SPECIAL", label: "Especial" },
-];
 
 function isNextImageOptimizable(src: string): boolean {
   return src.startsWith("/") || src.includes("kyannwxshqlrvuegkejr.supabase.co");
@@ -109,8 +97,7 @@ export function CatalogViewClient({
   initialGrade: PricingGrade;
   tierRules: TierRule[];
 }) {
-  const [previewRole, setPreviewRole] = useState<PricingRole>(initialRole);
-  const [previewGrade, setPreviewGrade] = useState<PricingGrade>(initialGrade);
+  const { previewRole, previewGrade, isCustomPreview } = useAdminPricePreview();
   const [navigatingBack, setNavigatingBack] = useState(false);
 
   const activeRole = isStaff ? previewRole : initialRole;
@@ -168,43 +155,14 @@ export function CatalogViewClient({
         </span>
       </div>
 
-      {/* Selector de Vista Previa de Precios por Rango (EXCLUSIVO ADMIN / STAFF) */}
-      {isStaff && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--accent-yellow)]/45 bg-[var(--accent-yellow)]/10 px-4 py-3 text-xs">
-          <div className="flex items-center gap-2">
-            <Eye className="h-4 w-4 shrink-0 text-[var(--accent-yellow)]" />
-            <span className="font-mono text-[11px] font-bold uppercase text-[var(--accent-yellow)]">
-              Vista previa Admin — Precios por rango:
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Simular rol de precios"
-              value={previewRole}
-              onChange={(e) => setPreviewRole(e.target.value as PricingRole)}
-              className="cursor-pointer rounded-full border border-[var(--accent-yellow)]/50 bg-[#141216] px-3 py-1.5 font-mono text-xs font-semibold text-white focus:border-[var(--accent-yellow)] focus:outline-none"
-            >
-              {ROLES.map((r) => (
-                <option key={r.code} value={r.code}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Simular grado de precios"
-              value={previewGrade}
-              onChange={(e) => setPreviewGrade(e.target.value as PricingGrade)}
-              className="cursor-pointer rounded-full border border-[var(--accent-yellow)]/50 bg-[#141216] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-yellow)] focus:border-[var(--accent-yellow)] focus:outline-none"
-            >
-              {GRADES.map((g) => (
-                <option key={g.code} value={g.code}>
-                  {g.label} ({g.code})
-                </option>
-              ))}
-            </select>
-          </div>
+      {/* Indicador discreto solo si el admin está simulando otro rango desde el menú de perfil */}
+      {isStaff && isCustomPreview && (
+        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--accent-yellow)]/45 bg-[var(--accent-yellow)]/10 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-[var(--accent-yellow)]">
+          <Eye className="h-3.5 w-3.5 shrink-0" />
+          <span>
+            Vista previa: {previewRole === "RESELLER" ? "Revendedor" : "Cliente"} ·{" "}
+            {previewGrade}
+          </span>
         </div>
       )}
 
