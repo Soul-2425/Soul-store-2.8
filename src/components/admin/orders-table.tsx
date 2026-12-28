@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
   Copy,
   CreditCard,
   ExternalLink,
@@ -12,9 +15,13 @@ import {
   KeyRound,
   Loader2,
   Package,
+  RefreshCw,
+  RotateCcw,
   User,
   Wallet,
   X,
+  XCircle,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ActionButton } from "@/components/ui/action-button";
@@ -30,12 +37,19 @@ interface CustomerProfileInfo {
 }
 
 const ORDER_TABS = [
-  { slug: "nuevos", label: "Nuevos" },
-  { slug: "procesando", label: "Procesando" },
-  { slug: "finalizados", label: "Finalizados" },
-  { slug: "rechazados", label: "Rechazados" },
-  { slug: "todos", label: "Todos" },
+  { slug: "nuevos", label: "Nuevos", dbStatus: "NEW_ORDER" },
+  { slug: "procesando", label: "Procesando", dbStatus: "PROCESSING" },
+  { slug: "finalizados", label: "Finalizados", dbStatus: "COMPLETED" },
+  { slug: "rechazados", label: "Rechazados", dbStatus: "REJECTED" },
+  { slug: "todos", label: "Todos", dbStatus: null },
 ] as const;
+
+interface OrderDetailCacheEntry {
+  receiptUrl: string | null;
+  decryptedCreds: Record<string, unknown> | null;
+  customerProfile: CustomerProfileInfo | null;
+  fetchedAt: number;
+}
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
   NEW_ORDER: {
@@ -80,32 +94,94 @@ function formatDate24h(iso: string): string {
 }
 
 export function AdminOrdersTable({
-  title,
-  activeSlug,
+  initialSlug,
   initialOrders,
 }: {
-  title: string;
-  activeSlug: string;
+  initialSlug: string;
   initialOrders: OrderRow[];
 }) {
+  const router = useRouter();
   const [orders, setOrders] = useState<OrderRow[]>(initialOrders);
+  const [activeSlug, setActiveSlug] = useState<string>(initialSlug);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<OrderRow | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [decryptedCreds, setDecryptedCreds] = useState<Record<string, unknown> | null>(null);
   const [customerProfile, setCustomerProfile] = useState<CustomerProfileInfo | null>(null);
   const [loadingModal, setLoadingModal] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
+  const [updatingOrderRow, setUpdatingOrderRow] = useState<string | null>(null);
+  const [openActionOrder, setOpenActionOrder] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [receiptLoadError, setReceiptLoadError] = useState(false);
+  const detailsCacheRef = useRef<Map<string, OrderDetailCacheEntry>>(new Map());
 
   useEffect(() => {
-    if (!selectedOrder) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedOrder(null);
+    setOrders(initialOrders);
+    setRefreshing(false);
+  }, [initialOrders]);
+
+  useEffect(() => {
+    setActiveSlug(initialSlug);
+  }, [initialSlug]);
+
+  const activeTab = ORDER_TABS.find((t) => t.slug === activeSlug) ?? ORDER_TABS[0];
+
+  const countsBySlug = useMemo(() => {
+    const map: Record<string, number> = {
+      nuevos: 0,
+      procesando: 0,
+      finalizados: 0,
+      rechazados: 0,
+      todos: orders.length,
     };
+    for (const o of orders) {
+      if (o.status === "NEW_ORDER") map.nuevos += 1;
+      else if (o.status === "PROCESSING") map.procesando += 1;
+      else if (o.status === "COMPLETED") map.finalizados += 1;
+      else if (o.status === "REJECTED") map.rechazados += 1;
+    }
+    return map;
+  }, [orders]);
+
+  const visibleOrders = useMemo(() => {
+    if (!activeTab.dbStatus) return orders;
+    return orders.filter((o) => o.status === activeTab.dbStatus);
+  }, [orders, activeTab.dbStatus]);
+
+  const handleSelectTab = (slug: string) => {
+    setActiveSlug(slug);
+    try {
+      window.history.replaceState(null, "", `/admin/pedidos/${slug}`);
+    } catch {
+      // ignore history errors
+    }
+  };
+
+  const handleRefreshOrders = () => {
+    setRefreshing(true);
+    router.refresh();
+    setTimeout(() => setRefreshing(false), 1200);
+  };
+
+  useEffect(() => {
+    if (!selectedOrder && !openActionOrder) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedOrder(null);
+        setOpenActionOrder(null);
+      }
+    };
+    const onClickOutside = () => setOpenActionOrder(null);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedOrder]);
+    if (openActionOrder) {
+      window.addEventListener("click", onClickOutside);
+    }
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("click", onClickOutside);
+    };
+  }, [selectedOrder, openActionOrder]);
 
   const handleCopy = async (key: string, value: string) => {
     try {
@@ -120,22 +196,42 @@ export function AdminOrdersTable({
 
   const openInfoModal = async (order: OrderRow) => {
     setSelectedOrder(order);
+    setReceiptLoadError(false);
+
+    const cached = detailsCacheRef.current.get(order.order_number);
+    // Signed URL dura 300s; reutilizamos en caché hasta 180s para apertura en 0ms
+    if (cached && Date.now() - cached.fetchedAt < 180_000) {
+      setReceiptUrl(cached.receiptUrl);
+      setDecryptedCreds(cached.decryptedCreds);
+      setCustomerProfile(cached.customerProfile);
+      setLoadingModal(false);
+      return;
+    }
+
     setReceiptUrl(null);
     setDecryptedCreds(null);
     setCustomerProfile(null);
-    setReceiptLoadError(false);
     setLoadingModal(true);
     try {
       const res = await fetch(`/api/orders/${order.order_number}`);
       if (res.ok) {
         const data = await res.json();
-        setReceiptUrl(data.receiptSignedUrl ?? null);
-        if (data.serviceCredentials && typeof data.serviceCredentials === "object") {
-          setDecryptedCreds(data.serviceCredentials);
-        }
-        if (data.customerProfile) {
-          setCustomerProfile(data.customerProfile);
-        }
+        const nextReceipt = data.receiptSignedUrl ?? null;
+        const nextCreds =
+          data.serviceCredentials && typeof data.serviceCredentials === "object"
+            ? data.serviceCredentials
+            : null;
+        const nextProfile = data.customerProfile ?? null;
+
+        setReceiptUrl(nextReceipt);
+        setDecryptedCreds(nextCreds);
+        setCustomerProfile(nextProfile);
+        detailsCacheRef.current.set(order.order_number, {
+          receiptUrl: nextReceipt,
+          decryptedCreds: nextCreds,
+          customerProfile: nextProfile,
+          fetchedAt: Date.now(),
+        });
       }
     } finally {
       setLoadingModal(false);
@@ -147,6 +243,8 @@ export function AdminOrdersTable({
     status: "NEW_ORDER" | "PROCESSING" | "COMPLETED" | "REJECTED",
     triggerAutoFulfillment = false
   ) => {
+    setOpenActionOrder(null);
+    setUpdatingOrderRow(orderNumber);
     setUpdatingStatus(`${status}:${triggerAutoFulfillment}`);
     try {
       const res = await fetch(`/api/orders/${orderNumber}`, {
@@ -166,9 +264,14 @@ export function AdminOrdersTable({
       if (selectedOrder?.order_number === orderNumber) {
         setSelectedOrder({ ...selectedOrder, status: nextStatus });
       }
-      toast.success(`Orden ${orderNumber} → ${STATUS_META[nextStatus]?.label ?? nextStatus}`);
+      toast.success(
+        nextStatus === "PROCESSING" && !triggerAutoFulfillment
+          ? `Orden ${orderNumber} confirmada (Procesando) y cliente notificado`
+          : `Orden ${orderNumber} → ${STATUS_META[nextStatus]?.label ?? nextStatus}`
+      );
     } finally {
       setUpdatingStatus(null);
+      setUpdatingOrderRow(null);
     }
   };
 
@@ -200,30 +303,52 @@ export function AdminOrdersTable({
   return (
     <div className="space-y-5">
       <div className="space-y-4 border-b border-[var(--border-hairline)] pb-4">
-        <h1 className="font-[var(--font-display)] text-3xl font-bold text-[var(--ink-primary)]">
-          Gestión de Pedidos — {title}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-[var(--font-display)] text-3xl font-bold text-[var(--ink-primary)]">
+            Gestión de Pedidos — {activeTab.label}
+          </h1>
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={handleRefreshOrders}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-[var(--surface-elevated)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-yellow)] hover:text-[var(--accent-yellow)] active:scale-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-yellow)]"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-[var(--accent-yellow)]" : ""}`} />
+            <span>{refreshing ? "Actualizando..." : "Actualizar"}</span>
+          </button>
+        </div>
+
         <nav aria-label="Estados de pedidos" className="flex flex-wrap gap-2">
           {ORDER_TABS.map((tab) => {
             const isActive = tab.slug === activeSlug;
+            const count = countsBySlug[tab.slug] ?? 0;
             return (
-              <Link
+              <button
                 key={tab.slug}
-                href={`/admin/pedidos/${tab.slug}`}
-                className={`rounded-[var(--radius-control)] border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide ${
+                type="button"
+                onClick={() => handleSelectTab(tab.slug)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide transition-[background-color,border-color,color,transform] duration-100 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-yellow)] ${
                   isActive
                     ? "border-[var(--accent-yellow)] bg-[var(--accent-primary)] text-[var(--ink-primary)] shadow-[2px_2px_0_var(--accent-yellow)]"
                     : "border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--ink-muted)] hover:border-[var(--accent-yellow)] hover:text-[var(--ink-primary)]"
                 }`}
               >
-                {tab.label}
-              </Link>
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                    isActive ? "bg-black/30 text-[#FFD24D]" : "bg-white/5 text-[#A0A5B5]"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
             );
           })}
         </nav>
       </div>
 
-      <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+      <div className="overflow-visible border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+        <div className="overflow-x-auto pb-28 sm:overflow-visible sm:pb-0">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-[var(--border-hairline)] bg-[var(--surface-base)] font-mono uppercase text-[var(--ink-muted)]">
             <tr>
@@ -237,8 +362,8 @@ export function AdminOrdersTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-hairline)]">
-            {orders.length > 0 ? (
-              orders.map((order) => {
+            {visibleOrders.length > 0 ? (
+              visibleOrders.map((order) => {
                 const st = STATUS_META[order.status] ?? {
                   label: order.status,
                   cls: "border-white/15 bg-white/5 text-white",
@@ -264,14 +389,109 @@ export function AdminOrdersTable({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <ActionButton
-                        variant="hairline"
-                        className="px-2.5 py-1 text-xs"
-                        onClick={() => openInfoModal(order)}
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        <span>Información</span>
-                      </ActionButton>
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <ActionButton
+                          variant="hairline"
+                          className="px-2.5 py-1 text-xs"
+                          onClick={() => openInfoModal(order)}
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>Información</span>
+                        </ActionButton>
+
+                        <div
+                          className="relative"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            disabled={updatingOrderRow === order.order_number}
+                            onClick={() =>
+                              setOpenActionOrder((prev) =>
+                                prev === order.order_number ? null : order.order_number
+                              )
+                            }
+                            aria-expanded={openActionOrder === order.order_number}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#FFB72B]/45 bg-[#FFB72B]/12 px-2.5 py-1 font-mono text-xs font-semibold text-[#FFD24D] transition-[background-color,border-color,transform] duration-100 hover:border-[#FFD24D] hover:bg-[#FFB72B]/20 active:scale-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFB72B]"
+                          >
+                            {updatingOrderRow === order.order_number ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <span>Enviar a</span>
+                            )}
+                            <ChevronDown
+                              className={`h-3 w-3 transition-transform duration-100 ${
+                                openActionOrder === order.order_number ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+
+                          {openActionOrder === order.order_number && (
+                            <div
+                              role="menu"
+                              className="absolute right-0 top-full z-40 mt-1.5 w-56 overflow-hidden rounded-2xl border border-white/15 bg-[#121216] p-1.5 text-left shadow-[0_16px_45px_rgba(0,0,0,0.8)]"
+                            >
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() =>
+                                  changeStatus(order.order_number, "PROCESSING", false)
+                                }
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-white/10 active:scale-[0.98]"
+                              >
+                                <Clock className="h-3.5 w-3.5 shrink-0" />
+                                <span>Confirmar (Procesando)</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() =>
+                                  changeStatus(order.order_number, "PROCESSING", true)
+                                }
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#FFD24D] hover:bg-white/10 active:scale-[0.98]"
+                              >
+                                <Zap className="h-3.5 w-3.5 shrink-0" />
+                                <span>Aprobar y Auto-Entregar</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() =>
+                                  changeStatus(order.order_number, "COMPLETED", false)
+                                }
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-white/10 active:scale-[0.98]"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                                <span>Marcar Completado</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() =>
+                                  changeStatus(order.order_number, "REJECTED", false)
+                                }
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-red-300 hover:bg-white/10 active:scale-[0.98]"
+                              >
+                                <XCircle className="h-3.5 w-3.5 shrink-0" />
+                                <span>Rechazar</span>
+                              </button>
+                              {order.status !== "NEW_ORDER" && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() =>
+                                    changeStatus(order.order_number, "NEW_ORDER", false)
+                                  }
+                                  className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-xl border-t border-white/10 px-3 py-2 pt-2.5 text-xs font-semibold text-[#A0A5B5] hover:bg-white/10 hover:text-white active:scale-[0.98]"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                                  <span>Volver a Nuevos</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -285,6 +505,7 @@ export function AdminOrdersTable({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Modal Limpio de Información del Pedido */}
@@ -621,6 +842,14 @@ export function AdminOrdersTable({
                   variant="highlight"
                   disabled={Boolean(updatingStatus)}
                   className="text-xs"
+                  onClick={() => changeStatus(selectedOrder.order_number, "PROCESSING", false)}
+                >
+                  {updatingStatus === "PROCESSING:false" ? "Confirmando..." : "Confirmar"}
+                </ActionButton>
+                <ActionButton
+                  variant="highlight"
+                  disabled={Boolean(updatingStatus)}
+                  className="text-xs"
                   onClick={() => changeStatus(selectedOrder.order_number, "PROCESSING", true)}
                 >
                   {updatingStatus === "PROCESSING:true"
@@ -643,6 +872,16 @@ export function AdminOrdersTable({
                 >
                   {updatingStatus === "REJECTED:false" ? "Rechazando..." : "Rechazar"}
                 </ActionButton>
+                {selectedOrder.status !== "NEW_ORDER" && (
+                  <ActionButton
+                    variant="hairline"
+                    disabled={Boolean(updatingStatus)}
+                    className="text-xs"
+                    onClick={() => changeStatus(selectedOrder.order_number, "NEW_ORDER")}
+                  >
+                    {updatingStatus === "NEW_ORDER:false" ? "Moviendo..." : "Volver a Nuevos"}
+                  </ActionButton>
+                )}
               </div>
 
               <button

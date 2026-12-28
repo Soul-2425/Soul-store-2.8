@@ -104,6 +104,7 @@ export function CatalogViewClient({
 }) {
   const { previewRole, previewGrade, isCustomPreview } = useAdminPricePreview();
   const [navigatingBack, setNavigatingBack] = useState(false);
+  const [openingSlug, setOpeningSlug] = useState<string | null>(null);
 
   const activeRole = isStaff ? previewRole : initialRole;
   const activeGrade = isStaff ? previewGrade : initialGrade;
@@ -244,12 +245,18 @@ export function CatalogViewClient({
         <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {childrenNodes.map((child) => {
             const childPrice = priceUsdById[child.id] ?? child.price;
+            const isOpening = openingSlug === child.slug;
             return (
               <Link
                 key={child.id}
                 href={`/c/${child.slug}`}
                 prefetch={true}
-                className="group flex flex-col justify-between border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 transition-[border-color,transform] duration-150 hover:border-[var(--accent-primary)] active:scale-[0.99]"
+                onClick={() => setOpeningSlug(child.slug)}
+                className={`group flex flex-col justify-between border bg-[var(--surface-elevated)] p-5 transition-[border-color,transform] duration-100 active:scale-[0.98] ${
+                  isOpening
+                    ? "border-[var(--accent-yellow)] opacity-90"
+                    : "border-[var(--border-hairline)] hover:border-[var(--accent-primary)]"
+                }`}
               >
                 <div className="space-y-2">
                   {child.image && (
@@ -289,7 +296,11 @@ export function CatalogViewClient({
                   ) : (
                     <span className="font-mono text-xs text-[var(--ink-muted)]">Seleccionar</span>
                   )}
-                  <ArrowRight className="h-4 w-4 text-[var(--accent-primary)] transition-transform duration-150 group-hover:translate-x-1" />
+                  {isOpening ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-yellow)]" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4 text-[var(--accent-primary)] transition-transform duration-150 group-hover:translate-x-1" />
+                  )}
                 </div>
               </Link>
             );

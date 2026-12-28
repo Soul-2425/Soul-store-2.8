@@ -9,6 +9,7 @@ import {
   Dices,
   Eye,
   Headphones,
+  Loader2,
   LogOut,
   Menu,
   RotateCcw,
@@ -55,6 +56,7 @@ export function StoreHeader({
   } = useAdminPricePreview();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const isStaff = Boolean(user && ["SUPER_ADMIN", "MODERATOR"].includes(user.baseRole));
@@ -83,6 +85,7 @@ export function StoreHeader({
 
   useEffect(() => {
     setMobileNavOpen(false);
+    setPendingHref(null);
   }, [pathname]);
 
   const handleLogout = async () => {
@@ -146,17 +149,26 @@ export function StoreHeader({
             const Icon = item.icon;
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            const isPending = pendingHref === item.href && !active;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-transform duration-150 ease-[var(--ease-press)] active:scale-[0.97] ${
-                  active
+                prefetch={true}
+                onClick={() => {
+                  if (!active) setPendingHref(item.href);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-transform duration-100 ease-[var(--ease-press)] active:scale-[0.96] ${
+                  active || isPending
                     ? "bg-[linear-gradient(90deg,#FF2D55_0%,#FFA800_100%)] text-white shadow-[0_4px_18px_rgba(255,45,85,0.42)]"
                     : "text-[#D1D4DC] hover:bg-white/5 hover:text-[#FFD24D]"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                {isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Icon className="h-3.5 w-3.5" />
+                )}
                 <span>{item.label}</span>
               </Link>
             );
@@ -301,9 +313,10 @@ export function StoreHeader({
                   <div className="flex flex-col p-1.5 text-xs font-semibold">
                     <Link
                       href="/perfil"
+                      prefetch={true}
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-full px-3.5 py-2 text-[#E2E4E9] hover:bg-white/5 hover:text-[#FFD24D]"
+                      className="flex items-center gap-2 rounded-full px-3.5 py-2 text-[#E2E4E9] hover:bg-white/5 hover:text-[#FFD24D] active:scale-[0.98]"
                     >
                       <User className="h-3.5 w-3.5 text-[#FFB72B]" />
                       <span>Mi Perfil</span>
@@ -312,9 +325,10 @@ export function StoreHeader({
                     {isStaff && (
                       <Link
                         href="/admin"
+                        prefetch={true}
                         role="menuitem"
                         onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2 rounded-full px-3.5 py-2 text-[#FF5E7E] hover:bg-white/5"
+                        className="flex items-center gap-2 rounded-full px-3.5 py-2 text-[#FF5E7E] hover:bg-white/5 active:scale-[0.98]"
                       >
                         <Shield className="h-3.5 w-3.5" />
                         <span>Panel Admin</span>

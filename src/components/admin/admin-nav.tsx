@@ -14,6 +14,7 @@ import {
   Headphones,
   Layers,
   LayoutDashboard,
+  Loader2,
   Palette,
   Plug,
   QrCode,
@@ -49,9 +50,11 @@ const ADMIN_LINKS = [
 export function AdminNav() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
 
   useEffect(() => {
     setMobileOpen(false);
+    setPendingHref(null);
   }, [pathname]);
 
   const isActive = (href: string) => {
@@ -104,22 +107,31 @@ export function AdminNav() {
         {ADMIN_LINKS.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
+          const isPending = pendingHref === item.href && !active;
           return (
             <Link
               key={item.href}
               href={item.href}
               prefetch={true}
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-2 rounded-[var(--radius-control)] px-2.5 py-2 text-xs font-medium transition-colors duration-150 ${
-                active
+              onClick={() => {
+                setMobileOpen(false);
+                if (!active) setPendingHref(item.href);
+              }}
+              className={`flex items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 py-2 text-xs font-medium transition-[background-color,color,transform] duration-100 active:scale-[0.98] ${
+                active || isPending
                   ? "bg-[var(--accent-primary)]/20 font-bold text-white ring-1 ring-[var(--accent-yellow)]/45"
                   : "text-[var(--ink-muted)] hover:bg-[var(--surface-base)] hover:text-[var(--ink-primary)]"
               }`}
             >
-              <Icon
-                className={`h-3.5 w-3.5 ${active ? "text-[var(--accent-yellow)]" : "text-[var(--accent-primary)]"}`}
-              />
-              <span>{item.label}</span>
+              <span className="flex items-center gap-2">
+                <Icon
+                  className={`h-3.5 w-3.5 ${active || isPending ? "text-[var(--accent-yellow)]" : "text-[var(--accent-primary)]"}`}
+                />
+                <span>{item.label}</span>
+              </span>
+              {isPending && (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--accent-yellow)]" />
+              )}
             </Link>
           );
         })}

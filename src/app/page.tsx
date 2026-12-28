@@ -86,7 +86,8 @@ export default async function HomePage() {
               <Link
                 key={node.id}
                 href={`/c/${node.slug}`}
-                className="soul-card group relative flex aspect-[16/10] min-h-[210px] flex-col justify-between overflow-hidden p-6 transition-transform duration-200 ease-[var(--ease-press)] hover:-translate-y-1 hover:shadow-[0_14px_45px_rgba(255,45,85,0.2)]"
+                prefetch={true}
+                className="soul-card group relative flex aspect-[16/10] min-h-[210px] flex-col justify-between overflow-hidden p-6 transition-transform duration-150 ease-[var(--ease-press)] hover:-translate-y-1 hover:shadow-[0_14px_45px_rgba(255,45,85,0.2)] active:scale-[0.98]"
               >
                 {/* Imagen a pantalla completa dentro de la tarjeta (o arte de ondas si no tiene imagen) */}
                 {node.image ? (
