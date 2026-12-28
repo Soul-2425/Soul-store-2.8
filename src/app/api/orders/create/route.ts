@@ -17,9 +17,10 @@ import { executeAutoFulfillment } from "@/lib/services/fulfillment";
 export async function POST(request: Request) {
   try {
     if (!hasAdminServiceRole()) {
+      console.error("[orders/create] Falta SUPABASE_SERVICE_ROLE_KEY en el entorno del servidor.");
       return NextResponse.json(
-        { error: "Configuración del servidor incompleta (SUPABASE_SERVICE_ROLE_KEY)." },
-        { status: 500 }
+        { error: "Servicio temporalmente no disponible. Intenta nuevamente en unos minutos o contacta a soporte." },
+        { status: 503 }
       );
     }
 

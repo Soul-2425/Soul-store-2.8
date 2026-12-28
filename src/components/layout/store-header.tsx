@@ -231,11 +231,15 @@ export function StoreHeader({
                           {isCustomPreview && (
                             <button
                               type="button"
-                              onClick={resetPreview}
+                              title="Volver a tu rango real de administrador"
+                              onClick={() => {
+                                resetPreview();
+                                router.refresh();
+                              }}
                               className="inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#FFB72B] hover:bg-white/10 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFB72B]"
                             >
                               <RotateCcw className="h-2.5 w-2.5" />
-                              <span>Reset</span>
+                              <span>Mi rango</span>
                             </button>
                           )}
                         </div>
@@ -243,7 +247,10 @@ export function StoreHeader({
                           <select
                             aria-label="Simular rol de precios"
                             value={previewRole}
-                            onChange={(e) => setPreviewRole(e.target.value as PricingRole)}
+                            onChange={(e) => {
+                              setPreviewRole(e.target.value as PricingRole);
+                              router.refresh();
+                            }}
                             className="h-8 w-full cursor-pointer rounded-full border border-white/15 bg-[#121216] px-2.5 font-mono text-[11px] font-semibold text-white hover:border-[#FFB72B]/60 focus:border-[#FFB72B] focus:outline-none"
                           >
                             {PREVIEW_ROLES.map((r) => (
@@ -255,7 +262,10 @@ export function StoreHeader({
                           <select
                             aria-label="Simular grado de precios"
                             value={previewGrade}
-                            onChange={(e) => setPreviewGrade(e.target.value as PricingGrade)}
+                            onChange={(e) => {
+                              setPreviewGrade(e.target.value as PricingGrade);
+                              router.refresh();
+                            }}
                             className="h-8 w-full cursor-pointer rounded-full border border-[#FFB72B]/40 bg-[#121216] px-2.5 font-mono text-[11px] font-semibold text-[#FFD24D] hover:border-[#FFD24D] focus:border-[#FFD24D] focus:outline-none"
                           >
                             {PREVIEW_GRADES.map((g) => (

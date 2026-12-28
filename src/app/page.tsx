@@ -86,43 +86,49 @@ export default async function HomePage() {
               <Link
                 key={node.id}
                 href={`/c/${node.slug}`}
-                className="soul-card group relative flex min-h-[210px] flex-col justify-between overflow-hidden p-7 transition-transform duration-200 ease-[var(--ease-press)] hover:-translate-y-1 hover:shadow-[0_14px_45px_rgba(255,45,85,0.2)]"
+                className="soul-card group relative flex aspect-[16/10] min-h-[210px] flex-col justify-between overflow-hidden p-6 transition-transform duration-200 ease-[var(--ease-press)] hover:-translate-y-1 hover:shadow-[0_14px_45px_rgba(255,45,85,0.2)]"
               >
-                {/* Arte fluido de ondas / imagen de fondo */}
-                <CategoryWaveArt name={node.name} index={index} />
-                {node.image && (
-                  <Image
-                    src={node.image}
-                    alt={node.name}
-                    width={80}
-                    height={80}
-                    sizes="80px"
-                    unoptimized={!isNextImageOptimizable(node.image)}
-                    className="pointer-events-none absolute right-5 top-5 h-20 w-20 rounded-2xl border border-[#FFB72B]/30 object-cover opacity-90 shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
-                  />
+                {/* Imagen a pantalla completa dentro de la tarjeta (o arte de ondas si no tiene imagen) */}
+                {node.image ? (
+                  <>
+                    <Image
+                      src={node.image}
+                      alt={node.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      unoptimized={!isNextImageOptimizable(node.image)}
+                      className="pointer-events-none object-cover object-center transition-transform duration-300 ease-[var(--ease-press)] group-hover:scale-[1.04]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0a0c]/95 via-[#0a0a0c]/45 to-[#0a0a0c]/15"
+                    />
+                  </>
+                ) : (
+                  <CategoryWaveArt name={node.name} index={index} />
                 )}
 
                 <div className="relative z-10 flex items-start justify-between gap-2">
-                  <CategoryIcon name={node.name} index={index} />
+                  {!node.image ? <CategoryIcon name={node.name} index={index} /> : <span />}
                   {node.uses_stock_storage && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FF2D55]/50 bg-[#FF2D55]/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#FFD24D]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FF2D55]/50 bg-[#0a0a0c]/75 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#FFD24D] backdrop-blur-sm">
                       <Zap className="h-3 w-3" /> Stock Auto
                     </span>
                   )}
                 </div>
 
-                <div className="relative z-10 mt-8 space-y-2">
-                  <h3 className="font-[var(--font-display)] text-2xl font-bold text-white group-hover:text-[#FFD24D]">
+                <div className="relative z-10 mt-auto space-y-1.5">
+                  <h3 className="font-[var(--font-display)] text-2xl font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] group-hover:text-[#FFD24D]">
                     {node.name}
                   </h3>
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center justify-between pt-0.5">
                     {typeof node.price === "number" ? (
                       <PriceTag
                         priceUsd={node.price}
                         className="text-sm text-[#FFD24D]"
                       />
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-sm text-[#A0A5B5] group-hover:text-white">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#E2E4E9] drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)] group-hover:text-white">
                         <span>Ver opciones</span>
                         <ArrowRight className="h-4 w-4 text-[#FFB72B] transition-transform duration-150 group-hover:translate-x-1" />
                       </span>

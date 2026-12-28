@@ -69,7 +69,7 @@ export function DirectCheckout({
   currencyBaseUsdOverrides?: Record<string, number>;
 }) {
   const router = useRouter();
-  const { selected, formatFromUsd, getActiveRate } = useCurrency();
+  const { selected, formatFromUsd } = useCurrency();
 
   const requiredFields = useMemo<RequiredFieldDef[]>(() => {
     const raw = node.required_fields;
@@ -191,7 +191,6 @@ export function DirectCheckout({
       ? currencyBaseUsdOverrides[selectedCodeUpper]
       : Number(node.price ?? 0);
   const discountedUsd = Math.max(0, Number((baseUsd * (1 - couponDiscount / 100)).toFixed(4)));
-  const activeRate = getActiveRate(selected.code);
   const fixedLocalBase = fixedLocalPrices?.[selectedCodeUpper];
   const hasFixedLocal = typeof fixedLocalBase === "number" && Number.isFinite(fixedLocalBase);
   const discountedLocalFixed = hasFixedLocal
@@ -592,12 +591,6 @@ export function DirectCheckout({
           <div className="flex justify-between">
             <span className="text-[var(--ink-muted)]">Producto</span>
             <span className="font-semibold text-[var(--ink-primary)]">{node.name}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--ink-muted)]">Tasa aplicada ({selected.code})</span>
-            <span className="font-mono tabular-nums text-[var(--ink-primary)]">
-              {activeRate.toFixed(2)}
-            </span>
           </div>
           {couponDiscount > 0 && (
             <div className="flex justify-between text-[var(--accent-pink)]">
