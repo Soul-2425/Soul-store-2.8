@@ -71,6 +71,22 @@ export async function GET(
     serviceCredentials = order.service_credentials as Record<string, unknown>;
   }
 
+  let customerProfile: {
+    whatsapp: string | null;
+    nickname: string | null;
+    base_role: string;
+    tier_grade: string;
+  } | null = null;
+
+  if (isStaff && order.user_id) {
+    const { data: prof } = await admin
+      .from("user_profiles")
+      .select("whatsapp, nickname, base_role, tier_grade")
+      .eq("user_id", order.user_id)
+      .maybeSingle();
+    customerProfile = prof ?? null;
+  }
+
   const safeOrder = isStaff
     ? order
     : {
@@ -85,6 +101,7 @@ export async function GET(
     receiptSignedUrl,
     deliveredPayload,
     serviceCredentials: isStaff ? serviceCredentials : undefined,
+    customerProfile: isStaff ? customerProfile : undefined,
   });
 }
 

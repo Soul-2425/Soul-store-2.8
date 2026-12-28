@@ -10,9 +10,25 @@ let cachedAdminClient: SupabaseClient<Database> | null = null;
 let cachedAdminKey: string | null = null;
 let cachedPublicClient: SupabaseClient<Database> | null = null;
 
+function sanitizeEnvValue(raw: string | undefined, keyName?: string): string {
+  if (!raw) return "";
+  let v = raw.trim();
+  if (keyName) {
+    const prefix = `${keyName}=`;
+    if (v.toUpperCase().startsWith(prefix.toUpperCase())) {
+      v = v.slice(prefix.length).trim();
+    }
+  }
+  v = v.replace(/^['"]+|['"]+$/g, "").trim();
+  return v;
+}
+
 export function createAdminSupabaseClient(): SupabaseClient<Database> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = sanitizeEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL, "NEXT_PUBLIC_SUPABASE_URL");
+  const serviceRoleKey = sanitizeEnvValue(
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    "SUPABASE_SERVICE_ROLE_KEY"
+  );
 
   if (!url || !serviceRoleKey) {
     throw new Error(
@@ -66,7 +82,10 @@ export function createPublicSupabaseClient(): SupabaseClient<Database> {
 }
 
 export function hasAdminServiceRole(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+  const url = sanitizeEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL, "NEXT_PUBLIC_SUPABASE_URL");
+  const key = sanitizeEnvValue(
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    "SUPABASE_SERVICE_ROLE_KEY"
   );
+  return Boolean(url && key);
 }

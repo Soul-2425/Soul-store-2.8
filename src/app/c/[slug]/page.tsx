@@ -61,6 +61,8 @@ export default async function CatalogNodePage({
 
   const targetIds = showDirectCheckout ? [node.id] : [node.id, ...children.map((c) => c.id)];
 
+  let rulesLoadedFromAdmin = false;
+
   if (hasAdminServiceRole()) {
     const admin = createAdminSupabaseClient();
 
@@ -81,15 +83,20 @@ export default async function CatalogNodePage({
               .in("catalog_node_id", targetIds)
               .eq("target_role", initialRole)
               .eq("target_grade", initialGrade)
-        : Promise.resolve({ data: [] }),
+        : Promise.resolve({ data: [], error: null }),
     ]);
 
     if (node.uses_stock_storage) {
       stockCount = stockRes.count ?? 0;
     }
-    tierRules = rulesRes.data ?? [];
-  } else if (user && targetIds.length > 0) {
-    // Respaldo con sesión autenticada si SUPABASE_SERVICE_ROLE_KEY no está configurada
+    if (!("error" in rulesRes && rulesRes.error)) {
+      tierRules = rulesRes.data ?? [];
+      rulesLoadedFromAdmin = true;
+    }
+  }
+
+  if (!rulesLoadedFromAdmin && user && targetIds.length > 0) {
+    // Respaldo con sesión autenticada si SUPABASE_SERVICE_ROLE_KEY falta o devuelve error
     const supabase = await createServerSupabaseClient();
     const { data: fallbackRules } = isStaff
       ? await supabase.from("tier_price_rules").select("*").in("catalog_node_id", targetIds)
